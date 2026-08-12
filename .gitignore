@@ -44,4 +44,5 @@ next-env.d.ts
 # generated from reviewed article bundles
 /public/assets/articles/
 /public/slides/
+/public/blog/**/slides/
 /pages-dist/

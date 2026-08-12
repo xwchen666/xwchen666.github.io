@@ -48,7 +48,7 @@ export const articles: Article[] = [
     accent: "lime",
     markdown: postTraining,
     assetBase: "/assets/articles/post-training",
-    slidesUrl: "/slides/llm-foundations/post-training/index.html",
+    slidesUrl: "/blog/llm-foundations/post-training/slides",
   },
   {
     slug: "ml-foundations",

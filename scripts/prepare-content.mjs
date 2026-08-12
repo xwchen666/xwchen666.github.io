@@ -22,7 +22,8 @@ const entries = [
   {
     source: "content/blog/llm-foundations/02-post-training",
     assetSlug: "post-training",
-    slidePath: "slides/llm-foundations/post-training/index.html",
+    slidePath: "blog/llm-foundations/post-training/slides/index.html",
+    legacySlidePaths: ["slides/llm-foundations/post-training/index.html"],
     articlePath: "/blog/llm-foundations/post-training",
   },
   {
@@ -101,4 +102,14 @@ for (const entry of entries) {
     .replace("</head>", `${slideTheme}\n  ${devReloadClient}\n</head>`)
     .replace("<body>", `<body>\n  ${brandLink}`);
   await writeFile(slideTarget, publishedSlide);
+
+  const cleanSlidePath = `/${entry.slidePath.replace(/\/index\.html$/, "")}`;
+  for (const legacySlidePath of entry.legacySlidePaths ?? []) {
+    const legacyTarget = path.join(projectRoot, "public", legacySlidePath);
+    await mkdir(path.dirname(legacyTarget), { recursive: true });
+    await writeFile(
+      legacyTarget,
+      `<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex"><link rel="canonical" href="${cleanSlidePath}"><script>location.replace(${JSON.stringify(cleanSlidePath)} + location.hash)</script></head><body><a href="${cleanSlidePath}">Open Slides</a></body></html>`,
+    );
+  }
 }
