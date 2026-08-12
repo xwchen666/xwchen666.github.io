@@ -1,0 +1,783 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>机器学习工程基础｜01–02</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #65758f;
+      --blue: #3b82f6;
+      --blue-soft: #eaf6ff;
+      --panel: #f4f7fb;
+      --line: #cbd8e8;
+      --white: #ffffff;
+      --shadow: 0 24px 70px rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #e9eef5;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 22px 22px 62px;
+    }
+
+    .stage {
+      position: relative;
+      width: min(calc((100vh - 84px) * 16 / 9), calc(100vw - 44px));
+      aspect-ratio: 16 / 9;
+      background: var(--white);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 3.2% 3.8% 3.4%;
+      background: var(--white);
+    }
+
+    .slide.active {
+      display: grid;
+      animation: enter 180ms ease-out;
+    }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateX(12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .eyebrow {
+      margin: 0 0 1.2%;
+      color: var(--muted);
+      font-size: clamp(10px, 1.3vw, 18px);
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 2.4%;
+      font-size: clamp(34px, 5.2vw, 76px);
+      line-height: 1.08;
+      letter-spacing: -.035em;
+    }
+
+    h2 {
+      margin-bottom: 2.2%;
+      font-size: clamp(24px, 3.4vw, 50px);
+      line-height: 1.12;
+      letter-spacing: -.025em;
+    }
+
+    h3 {
+      margin-bottom: .8em;
+      font-size: clamp(15px, 1.9vw, 28px);
+      line-height: 1.2;
+    }
+
+    .accent {
+      width: 6.2%;
+      height: 7px;
+      margin: 0 0 2.4%;
+      background: var(--blue);
+    }
+
+    .muted { color: var(--muted); }
+    .blue { color: var(--blue); }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .panel.blue-panel {
+      border-color: #c6e7fb;
+      background: var(--blue-soft);
+    }
+
+    .cover {
+      grid-template-columns: 2.2fr .9fr;
+      gap: 5%;
+      align-items: center;
+    }
+
+    .cover .subtitle {
+      font-size: clamp(19px, 2.7vw, 39px);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .cover .meta {
+      margin-top: 8%;
+      font-size: clamp(12px, 1.6vw, 23px);
+    }
+
+    .cover-card {
+      padding: 10% 12%;
+      align-self: center;
+    }
+
+    .cover-card ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: track;
+    }
+
+    .cover-card li {
+      counter-increment: track;
+      display: grid;
+      grid-template-columns: 2.5em 1fr;
+      gap: .6em;
+      margin: 1.4em 0;
+      font-size: clamp(12px, 1.55vw, 23px);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .cover-card li::before {
+      content: "0" counter(track);
+      color: var(--blue);
+      font-size: 1.25em;
+    }
+
+    .content-slide {
+      grid-template-rows: auto auto 1fr auto;
+    }
+
+    .body-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 3.2fr) minmax(200px, .95fr);
+      gap: 2.2%;
+      align-items: stretch;
+    }
+
+    .body-grid.wide {
+      grid-template-columns: minmax(0, 3.8fr) minmax(180px, .9fr);
+    }
+
+    .figure {
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 1.2%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .figure img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .figure.tall img {
+      width: auto;
+      height: 100%;
+    }
+
+    .stack {
+      min-height: 0;
+      display: grid;
+      gap: 4.5%;
+    }
+
+    .stack.two { grid-template-rows: 1fr 1fr; }
+    .stack.three { grid-template-rows: 1fr 1fr .7fr; }
+
+    .callout {
+      display: grid;
+      align-content: center;
+      padding: 8%;
+      overflow: hidden;
+    }
+
+    .callout p {
+      margin-bottom: 0;
+      font-size: clamp(11px, 1.5vw, 22px);
+      line-height: 1.35;
+    }
+
+    .callout.compact-callout { padding: 5%; }
+
+    .callout.compact-callout h3 {
+      margin-bottom: .45em;
+      font-size: clamp(14px, 1.35vw, 20px);
+    }
+
+    .callout.compact-callout p {
+      font-size: clamp(10px, 1.1vw, 16px);
+      line-height: 1.22;
+    }
+
+    .callout.compact-callout .formula {
+      font-size: clamp(18px, 2.6vw, 37px) !important;
+    }
+
+    .backprop-slide h2 {
+      font-size: clamp(24px, 3.05vw, 45px);
+    }
+
+    .backprop-slide .callout h3 {
+      font-size: clamp(14px, 1.55vw, 23px);
+    }
+
+    .backprop-slide .callout {
+      padding: 5%;
+    }
+
+    .backprop-slide .callout p {
+      font-size: clamp(11px, 1.3vw, 19px);
+      line-height: 1.28;
+    }
+
+    .backprop-slide .callout .formula {
+      font-size: clamp(19px, 2.3vw, 33px) !important;
+      line-height: 1.15 !important;
+    }
+
+    .mlp-depth-slide .callout,
+    .inference-slide .callout {
+      padding: 5%;
+    }
+
+    .mlp-depth-slide .callout h3,
+    .inference-slide .callout h3 {
+      margin-bottom: .45em;
+      font-size: clamp(14px, 1.45vw, 21px);
+    }
+
+    .mlp-depth-slide .callout p,
+    .inference-slide .callout p {
+      font-size: clamp(10px, 1.1vw, 16px);
+      line-height: 1.22;
+    }
+
+    .mlp-depth-slide .callout .formula {
+      font-size: clamp(17px, 1.75vw, 25px) !important;
+      line-height: 1.12 !important;
+    }
+
+    .inference-slide .callout .formula {
+      font-size: clamp(18px, 2vw, 29px) !important;
+      line-height: 1.12 !important;
+    }
+
+    .training-slide .callout,
+    .amp-slide .callout {
+      padding: 5%;
+    }
+
+    .training-slide .callout h3,
+    .amp-slide .callout h3 {
+      margin-bottom: .45em;
+      font-size: clamp(14px, 1.4vw, 21px);
+    }
+
+    .training-slide .callout p,
+    .amp-slide .callout p {
+      font-size: clamp(10px, 1.1vw, 16px);
+      line-height: 1.22;
+    }
+
+    .training-slide .callout .formula {
+      font-size: clamp(18px, 2vw, 29px) !important;
+      line-height: 1.1 !important;
+      white-space: nowrap;
+    }
+
+    .amp-slide .callout .formula {
+      font-size: clamp(18px, 2.25vw, 32px) !important;
+      line-height: 1.12 !important;
+    }
+
+    .amp-slide h2 {
+      font-size: clamp(23px, 3vw, 44px);
+    }
+
+    .big-number {
+      margin-bottom: .25em !important;
+      color: var(--blue);
+      font-size: clamp(26px, 3.6vw, 54px) !important;
+      font-weight: 800;
+      line-height: 1.05 !important;
+    }
+
+    .formula {
+      color: var(--blue);
+      font-size: clamp(22px, 3.1vw, 45px) !important;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+
+    .bottom-note {
+      margin-top: 1.2%;
+      padding: .65% 2%;
+      text-align: center;
+      font-size: clamp(11px, 1.45vw, 21px);
+      font-weight: 700;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5%;
+      align-items: stretch;
+      margin-top: 2.5%;
+    }
+
+    .metric {
+      padding: 8% 8% 9%;
+    }
+
+    .metric .value {
+      margin: 0 0 .8em;
+      color: var(--blue);
+      font-size: clamp(34px, 4.2vw, 62px);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .metric .label {
+      margin-bottom: .8em;
+      font-size: clamp(15px, 2vw, 28px);
+      font-weight: 750;
+    }
+
+    .metric .detail {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(12px, 1.55vw, 22px);
+    }
+
+    .takeaways {
+      grid-template-columns: 2.4fr 1fr;
+      gap: 6%;
+      align-items: center;
+    }
+
+    .takeaways h2 {
+      font-size: clamp(24px, 2.9vw, 42px);
+    }
+
+    .takeaway-list {
+      display: grid;
+      gap: 5.5vh;
+      margin-top: 5%;
+    }
+
+    .takeaway {
+      display: grid;
+      grid-template-columns: 1.6em 1fr;
+      gap: 1.3em;
+    }
+
+    .takeaway .num {
+      color: var(--blue);
+      font-size: clamp(20px, 2.6vw, 38px);
+      font-weight: 800;
+    }
+
+    .takeaway strong {
+      display: block;
+      margin-bottom: .25em;
+      font-size: clamp(17px, 2.25vw, 33px);
+    }
+
+    .takeaway p {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(12px, 1.65vw, 24px);
+    }
+
+    .takeaway-card {
+      padding: 11%;
+    }
+
+    .takeaway-card p {
+      margin: 1.2em 0 0;
+      font-size: clamp(16px, 1.9vw, 28px);
+      font-weight: 800;
+      line-height: 1.35;
+    }
+
+    .takeaway-card h3 {
+      font-size: clamp(14px, 1.55vw, 22px);
+    }
+
+    .footer {
+      align-self: end;
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1.2%;
+      color: var(--muted);
+      font-size: clamp(9px, 1vw, 15px);
+    }
+
+    .controls {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateX(-50%);
+      color: #eef5ff;
+    }
+
+    .controls button {
+      width: 38px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 9px;
+      background: #152033;
+      color: white;
+      cursor: pointer;
+    }
+
+    .controls button:hover { background: var(--blue); }
+
+    .counter {
+      min-width: 72px;
+      text-align: center;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      z-index: 12;
+      height: 4px;
+      width: 0;
+      background: var(--blue);
+      transition: width 180ms ease;
+    }
+
+    .hint {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      color: #66758a;
+      font-size: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .deck { padding: 8px 8px 50px; }
+      .stage { width: calc(100vw - 16px); }
+      .hint { display: none; }
+    }
+
+    @media print {
+      html, body { height: auto; overflow: visible; background: #fff; }
+      .deck { display: block; height: auto; padding: 0; }
+      .stage { width: 100%; height: auto; aspect-ratio: auto; box-shadow: none; overflow: visible; }
+      .slide, .slide.active {
+        position: relative;
+        display: grid;
+        width: 13.333in;
+        height: 7.5in;
+        page-break-after: always;
+        animation: none;
+      }
+      .controls, .progress, .hint { display: none; }
+      @page { size: 13.333in 7.5in; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="机器学习工程基础演示文稿">
+    <div class="stage">
+      <section class="slide cover active" data-title="封面">
+        <div>
+          <p class="eyebrow">MACHINE LEARNING ENGINEERING</p>
+          <div class="accent"></div>
+          <h1>机器学习工程基础</h1>
+          <p class="subtitle">从 MLP、反向传播到显存与混合精度</p>
+          <p class="meta muted">01 基础知识 &nbsp;×&nbsp; 02 显存计算与数值精度</p>
+        </div>
+        <aside class="cover-card panel blue-panel">
+          <h3>内容概览</h3>
+          <ol>
+            <li>MLP 如何完成前向计算</li>
+            <li>反向传播如何得到梯度并更新参数</li>
+            <li>训练和推理的显存分别花在哪里</li>
+          </ol>
+        </aside>
+      </section>
+
+      <section class="slide content-slide" data-title="单层 MLP">
+        <p class="eyebrow">01 · 网络如何计算</p>
+        <div><h2>一层 MLP 的前向计算</h2><div class="accent"></div></div>
+        <div class="figure"><img src="../../diagrams/single-layer-mlp.svg" alt="单层 MLP 形状与前向计算图" /></div>
+        <div class="bottom-note panel blue-panel">参数量 ≈ d<sub>in</sub>×d<sub>out</sub>；主要矩阵乘法 FLOPs ≈ 2B·d<sub>in</sub>·d<sub>out</sub></div>
+      </section>
+
+      <section class="slide content-slide mlp-depth-slide" data-title="两层 MLP">
+        <p class="eyebrow">01 · 网络如何计算</p>
+        <div><h2>两层 MLP：先得到 hidden states，再生成预测</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/two-layer-mlp.svg" alt="两层 MLP 和 hidden states" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel">
+              <h3 class="blue">Hidden states</h3>
+              <p>中间表示把原始特征逐层变换为更适合任务的特征。</p>
+            </aside>
+            <aside class="callout panel">
+              <h3>前向主计算量</h3>
+              <p class="formula">2B(6×4 + 4×1)<br>= 56B FLOPs</p>
+              <p class="muted">只统计主要 GEMM 的快速估算</p>
+            </aside>
+          </div>
+        </div>
+        <div class="footer"><span>详细推导与代码示例见 01 / 02 Markdown notes</span><span>03</span></div>
+      </section>
+
+      <section class="slide content-slide training-slide" data-title="训练闭环">
+        <p class="eyebrow">01 · 模型如何训练</p>
+        <div><h2>一次训练迭代：前向、反向、更新、清梯度</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/training-loop.svg" alt="前向、损失、反向、优化器更新训练循环" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel">
+              <h3>梯度下降</h3>
+              <p class="formula">θ ← θ − η∇L</p>
+              <p>学习率 η 过大可能震荡；过小则收敛缓慢。</p>
+            </aside>
+            <aside class="callout panel">
+              <h3 class="blue">梯度与优化器</h3>
+              <p><strong>反向传播先计算梯度，优化器再根据梯度和内部状态更新参数。</strong></p>
+            </aside>
+          </div>
+        </div>
+        <div class="bottom-note panel">前向得到预测与 loss → 反向计算梯度 → 优化器更新参数 → 清空梯度进入下个 batch</div>
+      </section>
+
+      <section class="slide content-slide backprop-slide" data-title="反向传播">
+        <p class="eyebrow">01 · 模型如何训练</p>
+        <div><h2>反向传播：从 loss 开始，逐层计算梯度</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/backprop-chain-rule.svg" alt="两层 MLP 的链式法则反向传播" /></div>
+          <div class="stack three">
+            <aside class="callout panel blue-panel">
+              <h3 class="blue">每一层的梯度</h3>
+              <p class="formula">上游梯度<br>× 局部导数</p>
+            </aside>
+            <aside class="callout panel">
+              <h3>计算量估算</h3>
+              <p class="formula">训练约为 3× 前向</p>
+            </aside>
+            <aside class="callout panel">
+              <p><strong>SGD</strong> 主要使用当前梯度<br><strong>Adam</strong> 额外保存 m、v</p>
+            </aside>
+          </div>
+        </div>
+        <div class="footer"><span>详细推导与代码示例见 01 / 02 Markdown notes</span><span>05</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="训练显存">
+        <p class="eyebrow">02 · 显存中保存什么</p>
+        <div><h2>训练时还要保存激活、梯度和优化器状态</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure tall"><img src="../../diagrams/training-memory.svg" alt="训练显存构成与生命周期" /></div>
+          <div class="stack two">
+            <aside class="callout compact-callout panel blue-panel">
+              <h3>训练显存</h3>
+              <p class="formula">模型状态<br>+ 激活<br>+ 临时量</p>
+            </aside>
+            <aside class="callout compact-callout panel">
+              <h3>激活为什么要保存？</h3>
+              <p>反向算权重梯度，要读取前向输入与中间结果。</p>
+              <p class="muted">框架可能缓存已释放显存，监控值不会立刻下降。</p>
+            </aside>
+          </div>
+        </div>
+        <div class="footer"><span>详细推导与代码示例见 01 / 02 Markdown notes</span><span>06</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="1.7B 量级">
+        <p class="eyebrow">02 · 用数量级建立直觉</p>
+        <div><h2>1.7B 参数：BF16 权重 3.4 GB，Adam 状态 27.2 GB</h2><div class="accent"></div></div>
+        <div class="cards">
+          <article class="metric panel">
+            <p class="value">3.4 GB</p>
+            <p class="label">BF16 推理权重</p>
+            <p class="detail">1.7B × 2 bytes</p>
+          </article>
+          <article class="metric panel blue-panel">
+            <p class="value">27.2 GB</p>
+            <p class="label">Adam 持久模型状态</p>
+            <p class="detail">1.7B × 16 bytes</p>
+          </article>
+          <article class="metric panel">
+            <p class="value">&gt; 27.2 GB</p>
+            <p class="label">实际训练显存</p>
+            <p class="detail">还要加激活与临时量</p>
+          </article>
+        </div>
+        <div class="bottom-note panel">参数量只能估算模型状态；batch、序列长度和具体实现决定激活与临时显存。</div>
+      </section>
+
+      <section class="slide content-slide inference-slide" data-title="推理显存">
+        <p class="eyebrow">02 · 训练与推理不同</p>
+        <div><h2>推理显存主要由模型权重和 KV Cache 构成</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/inference-memory-components.svg" alt="推理显存构成和 KV Cache 生命周期" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel">
+              <h3>推理显存通常包括</h3>
+              <p class="formula">模型权重<br>+ KV Cache<br>+ 运行时显存</p>
+            </aside>
+            <aside class="callout panel">
+              <h3>KV Cache</h3>
+              <p>随 batch、已缓存序列长度、层数和 KV head 数线性增长。</p>
+              <p class="muted">请求结束后可释放。</p>
+            </aside>
+          </div>
+        </div>
+        <div class="footer"><span>详细推导与代码示例见 01 / 02 Markdown notes</span><span>08</span></div>
+      </section>
+
+      <section class="slide content-slide amp-slide" data-title="混合精度">
+        <p class="eyebrow">02 · 数值精度如何影响显存</p>
+        <div><h2>混合精度训练：矩阵计算使用 BF16/FP16，参数更新保留 FP32</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/mixed-precision-training.svg" alt="FP16 和 BF16 的混合精度训练路径" /></div>
+          <div class="stack three">
+            <aside class="callout panel blue-panel">
+              <h3 class="blue">通常使用 BF16 / FP16</h3>
+              <p><strong>GEMM / Linear / Attention</strong><br>及其多数激活</p>
+            </aside>
+            <aside class="callout panel">
+              <h3>通常保留 FP32</h3>
+              <p>主参数、Adam m/v、Loss 与敏感归约。</p>
+            </aside>
+            <aside class="callout panel"><p><strong class="blue">AMP ≠ 总显存固定减半</strong></p></aside>
+          </div>
+        </div>
+        <div class="footer"><span>详细推导与代码示例见 01 / 02 Markdown notes</span><span>09</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="数值格式">
+        <p class="eyebrow">02 · 数值精度如何选择</p>
+        <div><h2>BF16 与 FP16 都占 2 bytes，但数值风险不同</h2><div class="accent"></div></div>
+        <div class="figure"><img src="../../diagrams/fp32-bf16-fp16.svg" alt="FP32 BF16 FP16 位布局对比" /></div>
+        <div class="bottom-note panel blue-panel">BF16：范围接近 FP32、通常更稳 &nbsp;&nbsp;｜&nbsp;&nbsp; FP16：有效精度更高，但更易溢出或下溢</div>
+      </section>
+
+      <section class="slide takeaways" data-title="总结">
+        <div>
+          <p class="eyebrow">TAKEAWAYS</p>
+          <h2>估算计算量和显存前，先确认三个信息</h2>
+          <div class="accent"></div>
+          <div class="takeaway-list">
+            <div class="takeaway"><span class="num">01</span><div><strong>张量是什么形状？</strong><p>决定参数量、GEMM 大小与主要 FLOPs。</p></div></div>
+            <div class="takeaway"><span class="num">02</span><div><strong>当前是训练还是推理？</strong><p>决定是否保存梯度、优化器状态、激活或 KV Cache。</p></div></div>
+            <div class="takeaway"><span class="num">03</span><div><strong>每类张量使用什么 dtype？</strong><p>决定速度、显存占用与数值稳定性。</p></div></div>
+          </div>
+        </div>
+        <aside class="takeaway-card panel blue-panel">
+          <h3 class="blue">这三个信息决定什么</h3>
+          <p>形状 → 计算量<br>训练或推理 → 保存的状态<br>dtype → 速度、显存和数值范围</p>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <nav class="controls" aria-label="幻灯片导航">
+    <button id="prev" type="button" aria-label="上一页">←</button>
+    <span class="counter" id="counter">1 / 11</span>
+    <button id="next" type="button" aria-label="下一页">→</button>
+  </nav>
+  <div class="hint">← → / Space 翻页 · F 全屏 · Home / End 跳转</div>
+  <div class="progress" id="progress"></div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progress');
+    let index = 0;
+
+    function show(nextIndex, updateHash = true) {
+      index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+      counter.textContent = `${index + 1} / ${slides.length}`;
+      progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+      document.title = `${index + 1}/${slides.length} · ${slides[index].dataset.title}｜机器学习工程基础`;
+      if (updateHash) history.replaceState(null, '', `#${index + 1}`);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    document.getElementById('prev').addEventListener('click', () => show(index - 1));
+    document.getElementById('next').addEventListener('click', () => show(index + 1));
+
+    document.addEventListener('keydown', (event) => {
+      if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(event.key)) {
+        event.preventDefault(); show(index + 1);
+      } else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(event.key)) {
+        event.preventDefault(); show(index - 1);
+      } else if (event.key === 'Home') {
+        event.preventDefault(); show(0);
+      } else if (event.key === 'End') {
+        event.preventDefault(); show(slides.length - 1);
+      } else if (event.key.toLowerCase() === 'f') {
+        event.preventDefault(); toggleFullscreen();
+      }
+    });
+
+    let touchStartX = null;
+    document.addEventListener('touchstart', (event) => { touchStartX = event.changedTouches[0].screenX; }, { passive: true });
+    document.addEventListener('touchend', (event) => {
+      if (touchStartX == null) return;
+      const delta = event.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(delta) > 50) show(index + (delta < 0 ? 1 : -1));
+      touchStartX = null;
+    }, { passive: true });
+
+    window.addEventListener('hashchange', () => {
+      const requested = Number.parseInt(location.hash.slice(1), 10);
+      if (Number.isFinite(requested) && requested - 1 !== index) show(requested - 1, false);
+    });
+
+    const initial = Number.parseInt(location.hash.slice(1), 10);
+    show(Number.isFinite(initial) ? initial - 1 : 0, false);
+  </script>
+</body>
+</html>

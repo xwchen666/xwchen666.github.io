@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>机器学习工程基础｜03 GPT 网络结构</title>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #65758f;
+      --blue: #3b82f6;
+      --blue-soft: #eaf6ff;
+      --panel: #f4f7fb;
+      --line: #cbd8e8;
+      --white: #ffffff;
+      --shadow: 0 24px 70px rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #e9eef5;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    button { font: inherit; }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 22px 22px 62px;
+    }
+
+    .stage {
+      position: relative;
+      width: min(calc((100vh - 84px) * 16 / 9), calc(100vw - 44px));
+      aspect-ratio: 16 / 9;
+      background: var(--white);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 3.2% 3.8% 3.4%;
+      background: var(--white);
+    }
+
+    .slide.active {
+      display: grid;
+      animation: enter 180ms ease-out;
+    }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateX(12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .eyebrow {
+      margin: 0 0 1.2%;
+      color: var(--muted);
+      font-size: clamp(10px, 1.3vw, 18px);
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 2.4%;
+      font-size: clamp(34px, 5.2vw, 76px);
+      line-height: 1.08;
+      letter-spacing: -.035em;
+    }
+
+    h2 {
+      margin-bottom: 2.2%;
+      font-size: clamp(24px, 3.4vw, 50px);
+      line-height: 1.12;
+      letter-spacing: -.025em;
+    }
+
+    h3 {
+      margin-bottom: .8em;
+      font-size: clamp(15px, 1.9vw, 28px);
+      line-height: 1.2;
+    }
+
+    .accent {
+      width: 6.2%;
+      height: 7px;
+      margin: 0 0 2.4%;
+      background: var(--blue);
+    }
+
+    .muted { color: var(--muted); }
+    .blue { color: var(--blue); }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .panel.blue-panel {
+      border-color: #c6e7fb;
+      background: var(--blue-soft);
+    }
+
+    .section-nav {
+      position: absolute;
+      top: 2.5%;
+      right: 3.8%;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      gap: .35vw;
+      padding: .35% .5%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .92);
+    }
+
+    .section-nav.hidden { display: none; }
+
+    .section-nav button {
+      padding: .35em .68em;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: clamp(8px, .78vw, 12px);
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .section-nav button:hover { color: var(--blue); }
+    .section-nav button.active { background: var(--blue-soft); color: var(--blue); }
+
+    .cover {
+      grid-template-columns: 2.2fr .9fr;
+      gap: 5%;
+      align-items: center;
+    }
+
+    .cover .subtitle {
+      font-size: clamp(19px, 2.7vw, 39px);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .cover .meta {
+      margin-top: 8%;
+      font-size: clamp(12px, 1.6vw, 23px);
+    }
+
+    .cover-card {
+      padding: 10% 12%;
+      align-self: center;
+    }
+
+    .cover-card ol {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: track;
+    }
+
+    .cover-card li {
+      counter-increment: track;
+      display: grid;
+      grid-template-columns: 2.5em 1fr;
+      gap: .6em;
+      margin: 1.4em 0;
+      font-size: clamp(12px, 1.55vw, 23px);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .cover-card li::before {
+      content: "0" counter(track);
+      color: var(--blue);
+      font-size: 1.25em;
+    }
+
+    .agenda-slide {
+      grid-template-rows: auto auto 1fr auto;
+    }
+
+    .agenda-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1.6%;
+      align-items: stretch;
+    }
+
+    .agenda-item {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+      padding: 9% 8%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .agenda-item:first-child { border-color: #c6e7fb; background: var(--blue-soft); }
+    .agenda-item .num { color: var(--blue); font-size: clamp(20px, 2.7vw, 40px); font-weight: 800; }
+    .agenda-item h3 { margin: 1.1em 0 .7em; font-size: clamp(14px, 1.55vw, 23px); }
+    .agenda-item p { margin: 0; color: var(--muted); font-size: clamp(9px, 1.05vw, 16px); line-height: 1.45; }
+
+    .content-slide {
+      grid-template-rows: auto auto 1fr auto;
+    }
+
+    .body-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 3.2fr) minmax(200px, .95fr);
+      gap: 2.2%;
+      align-items: stretch;
+    }
+
+    .body-grid.wide { grid-template-columns: minmax(0, 3.8fr) minmax(180px, .9fr); }
+    .body-grid.equal { grid-template-columns: 1fr 1fr; }
+
+    .figure {
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 1.2%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .figure img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .figure.tall img { width: auto; height: 100%; }
+
+    .stack {
+      min-height: 0;
+      display: grid;
+      gap: 4.5%;
+    }
+
+    .stack.two { grid-template-rows: 1fr 1fr; }
+    .stack.three { grid-template-rows: 1fr 1fr 1fr; }
+
+    .callout {
+      display: grid;
+      align-content: center;
+      padding: 7%;
+      overflow: hidden;
+    }
+
+    .callout h3 { margin-bottom: .45em; }
+
+    .callout p {
+      margin-bottom: 0;
+      font-size: clamp(11px, 1.35vw, 20px);
+      line-height: 1.35;
+    }
+
+    .callout.compact { padding: 5%; }
+    .callout.compact h3 { font-size: clamp(14px, 1.35vw, 20px); }
+    .callout.compact p { font-size: clamp(10px, 1.05vw, 16px); line-height: 1.28; }
+
+    .formula {
+      color: var(--blue);
+      font-size: clamp(20px, 2.65vw, 39px) !important;
+      font-weight: 800;
+      letter-spacing: -.02em;
+    }
+
+    .bottom-note {
+      margin-top: 1.2%;
+      padding: .65% 2%;
+      text-align: center;
+      font-size: clamp(11px, 1.35vw, 20px);
+      font-weight: 700;
+    }
+
+    .footer {
+      align-self: end;
+      display: flex;
+      justify-content: space-between;
+      margin-top: 1.2%;
+      color: var(--muted);
+      font-size: clamp(9px, 1vw, 15px);
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3%;
+      align-items: stretch;
+    }
+
+    .metric { padding: 7%; }
+    .metric .value {
+      margin: 0 0 .65em;
+      color: var(--blue);
+      font-size: clamp(34px, 4.2vw, 62px);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .metric .label { margin-bottom: .8em; font-size: clamp(15px, 2vw, 28px); font-weight: 750; }
+    .metric .detail { margin: 0; color: var(--muted); font-size: clamp(12px, 1.45vw, 21px); }
+
+    .flow-slide { grid-template-rows: auto auto 1fr auto; }
+    .flow-row {
+      align-self: center;
+      display: grid;
+      grid-template-columns: repeat(9, auto);
+      align-items: center;
+      justify-content: center;
+      gap: 1.1vw;
+    }
+    .flow-box {
+      display: grid;
+      place-items: center;
+      min-width: 8.2vw;
+      min-height: 7.8vw;
+      padding: 1vw;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      text-align: center;
+    }
+    .flow-box strong { font-size: clamp(13px, 1.55vw, 23px); }
+    .flow-box span { margin-top: .6em; color: var(--muted); font-size: clamp(9px, 1vw, 14px); }
+    .flow-box.active { border-color: #c6e7fb; background: var(--blue-soft); }
+    .arrow { color: var(--blue); font-size: clamp(18px, 2.5vw, 38px); font-weight: 800; }
+
+    .mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4%;
+      height: 100%;
+    }
+    .mini-figure {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 3%;
+      padding: 3%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+    }
+    .mini-figure img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+    .mini-figure p { margin: 0; text-align: center; font-size: clamp(10px, 1.15vw, 17px); font-weight: 750; }
+
+    .model-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2%;
+    }
+    .model-card {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 1fr auto auto;
+      gap: 2.5%;
+      padding: 3%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+    }
+    .model-card img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+    .model-card h3 { margin: 0; font-size: clamp(14px, 1.55vw, 23px); }
+    .model-card p { margin: 0; color: var(--muted); font-size: clamp(9px, .92vw, 14px); line-height: 1.35; }
+
+    .takeaways {
+      grid-template-columns: 2.4fr 1fr;
+      gap: 6%;
+      align-items: center;
+    }
+    .takeaways h2 { font-size: clamp(24px, 2.9vw, 42px); }
+    .takeaway-list { display: grid; gap: 5.5vh; margin-top: 5%; }
+    .takeaway { display: grid; grid-template-columns: 1.6em 1fr; gap: 1.3em; }
+    .takeaway .num { color: var(--blue); font-size: clamp(20px, 2.6vw, 38px); font-weight: 800; }
+    .takeaway strong { display: block; margin-bottom: .25em; font-size: clamp(17px, 2.25vw, 33px); }
+    .takeaway p { margin: 0; color: var(--muted); font-size: clamp(12px, 1.65vw, 24px); }
+    .takeaway-card { padding: 11%; }
+    .takeaway-card p { margin: 1.2em 0 0; font-size: clamp(16px, 1.9vw, 28px); font-weight: 800; line-height: 1.35; }
+    .takeaway-card h3 { font-size: clamp(14px, 1.55vw, 22px); }
+
+    .summary-slide { grid-template-rows: auto auto 1fr auto; }
+
+    .summary-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3%;
+      align-items: stretch;
+    }
+
+    .summary-card {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+      padding: 7%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .summary-card:nth-child(2) { border-color: #c6e7fb; background: var(--blue-soft); }
+    .summary-card .num { color: var(--blue); font-size: clamp(22px, 3vw, 44px); font-weight: 800; }
+    .summary-card h3 { margin: 1em 0 .7em; font-size: clamp(16px, 1.8vw, 27px); }
+    .summary-card p { margin: 0; color: var(--muted); font-size: clamp(11px, 1.25vw, 18px); line-height: 1.55; }
+
+    .summary-flow {
+      margin-top: 1.2%;
+      padding: .8% 2%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.2%;
+      text-align: center;
+      font-size: clamp(11px, 1.25vw, 18px);
+      font-weight: 750;
+    }
+
+    .summary-flow strong { color: var(--blue); }
+    .summary-flow .arrow { font-size: 1.35em; }
+
+    .controls {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateX(-50%);
+      color: #eef5ff;
+    }
+    .controls button {
+      width: 38px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 9px;
+      background: #152033;
+      color: white;
+      cursor: pointer;
+    }
+    .controls button:hover { background: var(--blue); }
+    .counter { min-width: 72px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .progress {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      z-index: 12;
+      height: 4px;
+      width: 0;
+      background: var(--blue);
+      transition: width 180ms ease;
+    }
+    .hint { position: fixed; right: 18px; bottom: 18px; color: #66758a; font-size: 12px; }
+
+    @media (max-width: 760px) {
+      .deck { padding: 8px 8px 50px; }
+      .stage { width: calc(100vw - 16px); }
+      .hint { display: none; }
+    }
+
+    @media print {
+      html, body { height: auto; overflow: visible; background: #fff; }
+      .deck { display: block; height: auto; padding: 0; }
+      .stage { width: 100%; height: auto; aspect-ratio: auto; box-shadow: none; overflow: visible; }
+      .slide, .slide.active {
+        position: relative;
+        display: grid;
+        width: 13.333in;
+        height: 7.5in;
+        page-break-after: always;
+        animation: none;
+      }
+      .controls, .progress, .hint, .section-nav { display: none; }
+      @page { size: 13.333in 7.5in; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="机器学习工程基础 03 GPT 网络结构演示文稿">
+    <div class="stage">
+      <nav class="section-nav hidden" id="sectionNav" aria-label="章节导航">
+        <button type="button" data-section="overview" data-jump="1">架构总览</button>
+        <button type="button" data-section="forward" data-jump="4">前向传播</button>
+        <button type="button" data-section="training" data-jump="11">训练与推理</button>
+        <button type="button" data-section="variants" data-jump="14">Attention 变体</button>
+        <button type="button" data-section="modern" data-jump="16">现代模型</button>
+        <button type="button" data-section="summary" data-jump="17">总结</button>
+      </nav>
+      <section class="slide cover active" data-title="封面">
+        <div>
+          <p class="eyebrow">MACHINE LEARNING ENGINEERING</p>
+          <div class="accent"></div>
+          <h1>GPT 网络结构</h1>
+          <p class="subtitle">从 token、Decoder Block 到下一个 token</p>
+          <p class="meta muted">03 机器学习工程科普</p>
+        </div>
+        <aside class="cover-card panel blue-panel">
+          <h3>内容概览</h3>
+          <ol>
+            <li>GPT-2 的各层如何处理 token</li>
+            <li>Attention、MLP 与 Residual 如何协作</li>
+            <li>推理优化与现代 Attention 变体</li>
+          </ol>
+        </aside>
+      </section>
+
+      <section class="slide agenda-slide" data-title="内容导航" data-section="overview">
+        <p class="eyebrow">NAVIGATION</p>
+        <div><h2>内容结构</h2><div class="accent"></div></div>
+        <div class="agenda-grid">
+          <article class="agenda-item"><span class="num">01</span><h3>架构总览</h3><p>Transformer 与 GPT、GPT-2 的模块组成与主数据流</p></article>
+          <article class="agenda-item"><span class="num">02</span><h3>前向传播</h3><p>Embedding、位置编码、Decoder Block、Attention、MLP、LM Head</p></article>
+          <article class="agenda-item"><span class="num">03</span><h3>训练与推理</h3><p>Next-token prediction、自回归生成、KV Cache、FLOPs</p></article>
+          <article class="agenda-item"><span class="num">04</span><h3>Attention 变体</h3><p>MHA / GQA / MQA / MLA 与不同可见范围</p></article>
+          <article class="agenda-item"><span class="num">05</span><h3>现代模型</h3><p>DeepSeek V4、Qwen3.5 与 GLM-5.2</p></article>
+        </div>
+        <div class="footer"><span>顶部导航可直接跳转到各章节</span><span>02</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="从 Transformer 到 GPT" data-section="overview">
+        <p class="eyebrow">01 · 架构总览</p>
+        <div><h2>GPT：使用 Transformer Decoder 自回归生成</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure tall"><img src="../../diagrams/transformer-original-architecture.png" alt="Attention Is All You Need 论文中的 Transformer 架构" /></div>
+          <div class="stack two">
+            <aside class="callout panel">
+              <h3>原始 Transformer</h3>
+              <p>Encoder 读取源序列，Decoder 通过 Cross-Attention 访问 Encoder 输出。</p>
+            </aside>
+            <aside class="callout panel blue-panel">
+              <h3 class="blue">GPT</h3>
+              <p><strong>Decoder-only</strong><br>移除 Encoder 与 Cross-Attention，用 Causal Self-Attention 从左向右生成。</p>
+            </aside>
+          </div>
+        </div>
+        <div class="bottom-note panel blue-panel">训练目标：给定左侧 token，预测下一个 token</div>
+      </section>
+
+      <section class="slide content-slide" data-title="主数据流" data-section="overview">
+        <p class="eyebrow">01 · 架构总览</p>
+        <div><h2>GPT-2 的主数据流：输入、Decoder Blocks、输出</h2><div class="accent"></div></div>
+        <div class="figure"><img src="../../diagrams/nanogpt-architecture.svg" alt="GPT-2 完整网络结构及 nanoGPT 模块名称" /></div>
+        <div class="bottom-note panel blue-panel">nanoGPT 是精简的 PyTorch GPT-2 实现；主张量：[B,T] → [B,T,C] → [B,T,V]</div>
+      </section>
+
+      <section class="slide content-slide" data-title="Token 与 Embedding" data-section="forward">
+        <p class="eyebrow">02 · 前向传播 · STEP 1–2</p>
+        <div><h2>1. Tokenizer → 2. Token Embedding</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/gpt-token-to-hidden.svg" alt="从文本、token IDs 到 GPT-2 初始 hidden states" /></div>
+          <div class="stack three">
+            <aside class="callout compact panel"><h3>Tokenizer</h3><p>文本 → token IDs；ID 只是词表行号。</p></aside>
+            <aside class="callout compact panel blue-panel"><h3 class="blue">Token Embedding</h3><p>[V,C] 参数表查表：<strong>[B,T] → [B,T,C]</strong></p></aside>
+            <aside class="callout compact panel"><h3>Position + Dropout</h3><p>加入位置信息后，训练时对初始 hidden states 应用 embedding dropout。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span>GPT-2 small：T ≤ 1024，C = 768，V = 50,257</span><span>05</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="Position 与 RoPE" data-section="forward">
+        <p class="eyebrow">02 · 前向传播 · STEP 3</p>
+        <div><h2>3. Position Embedding；补充：RoPE</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/rope-position-rotation.svg" alt="GPT-2 learned Position Embedding 与 RoPE 对比" /></div>
+          <div class="stack two">
+            <aside class="callout panel"><h3>Learned Position</h3><p>进入第一个 Decoder Block 前，与 Token Embedding 逐位置相加。</p></aside>
+            <aside class="callout panel blue-panel"><h3 class="blue">RoPE</h3><p>Q、K 的特征两两分组并按位置旋转；不同特征对使用不同频率，点积携带相对位移 <strong>n − m</strong>。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span>标准 RoPE 不旋转 V</span><span>06</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="Decoder Block" data-section="forward">
+        <p class="eyebrow">02 · 前向传播 · STEP 4</p>
+        <div><h2>4. Decoder Block：两个子层、两次 Residual Add</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/transformer-block.svg" alt="Pre-Norm Transformer Block 中的 LayerNorm、Attention、MLP 与 Residual" /></div>
+          <div class="stack three">
+            <aside class="callout compact panel"><h3>4.1 LayerNorm</h3><p>每个 token 独立沿 C 维归一化；GPT-2 在子层之前执行 Pre-Norm。</p></aside>
+            <aside class="callout compact panel"><h3>4.4 Residual Stream</h3><p>Attention 与 MLP 的输出分别加回主数据通道，输入输出形状保持 [B,T,C]。</p></aside>
+            <aside class="callout compact panel blue-panel"><h3 class="blue">在 GPT-2 中重复 L 次</h3><p>每个 Block 结构相同、参数独立；上一层输出作为下一层输入。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span>GPT-2 将图中的 Self-Attention 实现为 Causal Masked Self-Attention；后续分别展开 4.2 与 4.3</span><span>07</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="Self-Attention" data-section="forward">
+        <p class="eyebrow">02 · 前向传播 · STEP 4.2（1/2）</p>
+        <div><h2>4.2 Attention：Q、K、V 与加权读取</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/self-attention-qkv-intuition.svg" alt="Self-Attention 从 Q、K、V 到加权输出" /></div>
+          <div class="stack three">
+            <aside class="callout compact panel blue-panel"><h3 class="blue">Q · Query</h3><p>当前位置正在寻找什么？</p></aside>
+            <aside class="callout compact panel"><h3>K · Key</h3><p>历史位置提供什么匹配线索？</p></aside>
+            <aside class="callout compact panel"><h3>V · Value</h3><p>匹配后真正汇总什么信息？</p></aside>
+          </div>
+        </div>
+        <div class="bottom-note panel">S = QKᵀ / √d<sub>h</sub> &nbsp;&nbsp;；&nbsp;&nbsp; A = Softmax(S) &nbsp;&nbsp;；&nbsp;&nbsp; Y = AV</div>
+      </section>
+
+      <section class="slide content-slide" data-title="Causal Mask" data-section="forward">
+        <p class="eyebrow">02 · 前向传播 · STEP 4.2（2/2）</p>
+        <div><h2>4.2 Attention：Causal Mask 与 Multi-Head</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/gpt-attention-step-by-step.svg" alt="GPT-2 Causal Masked Multi-Head Self-Attention 计算过程" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel"><h3 class="blue">屏蔽未来位置</h3><p>未来 token 的 Attention 分数设为 −∞，经过 Softmax 后权重为 0。</p></aside>
+            <aside class="callout panel"><h3>Multi-Head</h3><p>Q、K、V 拆成多个 heads 并行计算，再拼回 [B,T,C] 并经过输出投影。</p></aside>
+          </div>
+        </div>
+        <div class="bottom-note panel">A = Softmax(QKᵀ / √d<sub>h</sub> + M)；Mask 让整段序列训练时仍可并行计算</div>
+      </section>
+
+      <section class="slide content-slide" data-title="MLP 与 FFN" data-section="forward">
+        <p class="eyebrow">02 · 前向传播 · STEP 4.3</p>
+        <div><h2>4.3 MLP / FFN：每个 token 独立执行 C → 4C → C</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/gpt-mlp-residual-norm.svg" alt="GPT-2 Block 中的 LayerNorm、Residual 与 MLP" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel"><h3 class="blue">c_fc → GELU</h3><p>Linear 将特征宽度从 C 扩展到 4C；GELU 引入非线性。</p></aside>
+            <aside class="callout panel"><h3>c_proj → Residual Add</h3><p>Linear 将 4C 压回 C。所有 token 共享参数，但 MLP 内不读取其他位置。</p></aside>
+          </div>
+        </div>
+        <div class="bottom-note panel">MLP 的两个矩阵约有 8C² 个参数；Attention 的 Q、K、V 与输出投影约有 4C²</div>
+      </section>
+
+      <section class="slide content-slide" data-title="LM Head" data-section="forward">
+        <p class="eyebrow">02 · 前向传播 · STEP 6</p>
+        <div><h2>6. Final LayerNorm 与 LM Head：为整个词表打分</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/lm-head-vector-retrieval.svg" alt="LM Head 对整个 token 词表做精确向量打分" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel"><h3 class="blue">LN<sub>f</sub> + LM Head</h3><p><strong>[B,T,C] → [B,T,V]</strong><br>每个位置得到 V 个未归一化 logits。</p></aside>
+            <aside class="callout panel"><h3>Weight tying</h3><p>输入 Token Embedding 与 LM Head 共享权重；对词表中每个 token 计算 <strong>z<sub>i</sub> = hᵀe<sub>i</sub></strong>。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span>Softmax 将 logits 转成概率；最终 token 由解码策略选择</span><span>11</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="训练与生成" data-section="training">
+        <p class="eyebrow">03 · 训练与推理</p>
+        <div><h2>训练并行预测所有位置；推理逐 token 循环</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/gpt-next-token-loop.svg" alt="GPT-2 训练与生成如何使用 logits" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel"><h3 class="blue">训练</h3><p>完整序列一次前向；当前位置预测右移一位的 target，用 Cross Entropy 更新权重。</p></aside>
+            <aside class="callout panel"><h3>推理</h3><p>只读取最后位置 logits；采样一个 token，追加到输入，再进入下一轮。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span>TRL 用于训练；vLLM / SGLang 负责模型加载、调度、KV Cache 与高性能解码</span><span>12</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="KV Cache" data-section="training">
+        <p class="eyebrow">03 · 训练与推理</p>
+        <div><h2>KV Cache：历史 token 的 K、V 只计算一次</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/kv-cache-decoding.svg" alt="Prefill、逐 token Decode 与 KV Cache 显存" /></div>
+          <div class="stack three">
+            <aside class="callout compact panel blue-panel"><h3 class="blue">Prefill</h3><p>一次处理完整 prompt，生成每层全部历史 K/V。</p></aside>
+            <aside class="callout compact panel"><h3>Decode</h3><p>新 token 只计算自己的 q、k、v；新 q 读取缓存。</p></aside>
+            <aside class="callout compact panel"><h3>常见优化</h3><p>KV 量化减少字节数；Paged Attention 减少碎片；GQA / MQA 减少 KV heads。</p></aside>
+          </div>
+        </div>
+        <div class="bottom-note panel">历史 Query 不再使用，因此只缓存 K、V；M<sub>KV</sub> = 2 × B × S × L × n<sub>kv</sub> × d<sub>h</sub> × bytes</div>
+      </section>
+
+      <section class="slide content-slide" data-title="参数量与 FLOPs" data-section="training">
+        <p class="eyebrow">03 · 训练与推理</p>
+        <div><h2>Dense Transformer 的三个数量级公式</h2><div class="accent"></div></div>
+        <div class="cards">
+          <article class="metric panel">
+            <p class="value">2P</p>
+            <p class="label">前向 / 推理</p>
+            <p class="detail">FLOPs / token</p>
+          </article>
+          <article class="metric panel blue-panel">
+            <p class="value">6P</p>
+            <p class="label">训练</p>
+            <p class="detail">前向 + 两类反向计算</p>
+          </article>
+          <article class="metric panel">
+            <p class="value">6PN</p>
+            <p class="label">训练 N tokens</p>
+            <p class="detail">数量级估算</p>
+          </article>
+        </div>
+        <div class="bottom-note panel">MoE 应使用每个 token 实际激活的参数量，而不是全部专家参数量。</div>
+      </section>
+
+      <section class="slide content-slide" data-title="Attention 头共享" data-section="variants">
+        <p class="eyebrow">04 · Attention 变体</p>
+        <div><h2>Query heads 如何共享 K、V？</h2><div class="accent"></div></div>
+        <div class="body-grid">
+          <div class="figure"><img src="../../diagrams/attention-head-sharing.svg" alt="MHA、GQA、MQA 与 MLA 的结构和 KV Cache 对比" /></div>
+          <div class="stack three">
+            <aside class="callout compact panel"><h3>MHA</h3><p>每个 Query head 都有自己的 K/V；Cache 最大。</p></aside>
+            <aside class="callout compact panel blue-panel"><h3 class="blue">GQA / MQA</h3><p>多组或全部 Query heads 共享 K/V，显著缩小 Cache。</p></aside>
+            <aside class="callout compact panel"><h3>MLA</h3><p>缓存压缩后的 latent 表示，Cache 由 latent 维度决定。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span>共享越多，增量解码时需要读取的 K/V 越少</span><span>15</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="Attention 可见范围" data-section="variants">
+        <p class="eyebrow">04 · Attention 变体</p>
+        <div><h2>每个 Query 可以读取哪些历史位置？</h2><div class="accent"></div></div>
+        <div class="figure"><img src="../../diagrams/attention-patterns.svg" alt="Full、Sliding Window、Sparse 与 Linear Attention" /></div>
+        <div class="bottom-note panel blue-panel">头共享方式与可见范围是两条独立的改造轴，可以组合使用。</div>
+      </section>
+
+      <section class="slide content-slide" data-title="现代模型" data-section="modern">
+        <p class="eyebrow">05 · 现代模型</p>
+        <div><h2>基本流程仍是 token → Decoder → LM Head</h2><div class="accent"></div></div>
+        <div class="model-grid">
+          <article class="model-card">
+            <img src="../../diagrams/deepseek-v4-architecture.svg" alt="DeepSeek V4 模型结构" />
+            <h3>DeepSeek V4</h3>
+            <p>Decoder-only MoE；混合局部、压缩稀疏与强压缩 Attention，并使用 mHC。</p>
+          </article>
+          <article class="model-card">
+            <img src="../../diagrams/qwen35-architecture.svg" alt="Qwen3.5 模型结构" />
+            <h3>Qwen3.5</h3>
+            <p>原生多模态；Gated DeltaNet 与 Full Attention 按层循环。</p>
+          </article>
+          <article class="model-card">
+            <img src="../../diagrams/glm52-architecture.svg" alt="GLM-5.2 模型结构" />
+            <h3>GLM-5.2</h3>
+            <p>Decoder-only MoE；稀疏 Attention 的 Top-k 索引可跨四层复用。</p>
+          </article>
+        </div>
+        <div class="footer"><span>变化集中在 Attention、MLP/MoE、Residual 与多模态输入</span><span>17</span></div>
+      </section>
+
+      <section class="slide summary-slide" data-title="总结" data-section="summary">
+        <p class="eyebrow">SUMMARY</p>
+        <div><h2>GPT-2 的结构与计算流程</h2><div class="accent"></div></div>
+        <div class="summary-grid">
+          <article class="summary-card"><span class="num">01</span><h3>输入表示</h3><p>Tokenizer 产生 token IDs；Token Embedding 与 Position Embedding 形成初始 hidden states。</p></article>
+          <article class="summary-card"><span class="num">02</span><h3>Decoder 计算</h3><p>Attention 聚合上下文，MLP 变换单个 token 的特征，Residual Stream 连接各层更新。</p></article>
+          <article class="summary-card"><span class="num">03</span><h3>输出与生成</h3><p>Final LayerNorm 与 LM Head 产生词表 logits；解码策略选择 token，KV Cache 复用历史 K/V。</p></article>
+        </div>
+        <div class="summary-flow panel blue-panel">
+          <span>token IDs <strong>[B,T]</strong></span><span class="arrow">→</span>
+          <span>hidden states <strong>[B,T,C]</strong></span><span class="arrow">→</span>
+          <span>logits <strong>[B,T,V]</strong></span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <nav class="controls" aria-label="幻灯片导航">
+    <button id="prev" type="button" aria-label="上一页">←</button>
+    <span class="counter" id="counter">1 / 18</span>
+    <button id="next" type="button" aria-label="下一页">→</button>
+  </nav>
+  <div class="hint">← → / Space 翻页 · F 全屏 · Home / End 跳转</div>
+  <div class="progress" id="progress"></div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progress');
+    const sectionNav = document.getElementById('sectionNav');
+    const sectionButtons = [...sectionNav.querySelectorAll('button')];
+    let index = 0;
+
+    function show(nextIndex, updateHash = true) {
+      index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+      const currentSection = slides[index].dataset.section;
+      sectionNav.classList.toggle('hidden', index === 0);
+      sectionButtons.forEach((button) => button.classList.toggle('active', button.dataset.section === currentSection));
+      counter.textContent = `${index + 1} / ${slides.length}`;
+      progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+      document.title = `${index + 1}/${slides.length} · ${slides[index].dataset.title}｜GPT 网络结构`;
+      if (updateHash) history.replaceState(null, '', `#${index + 1}`);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    document.getElementById('prev').addEventListener('click', () => show(index - 1));
+    document.getElementById('next').addEventListener('click', () => show(index + 1));
+    sectionButtons.forEach((button) => button.addEventListener('click', () => show(Number(button.dataset.jump))));
+
+    document.addEventListener('keydown', (event) => {
+      if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(event.key)) {
+        event.preventDefault(); show(index + 1);
+      } else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(event.key)) {
+        event.preventDefault(); show(index - 1);
+      } else if (event.key === 'Home') {
+        event.preventDefault(); show(0);
+      } else if (event.key === 'End') {
+        event.preventDefault(); show(slides.length - 1);
+      } else if (event.key.toLowerCase() === 'f') {
+        event.preventDefault(); toggleFullscreen();
+      }
+    });
+
+    let touchStartX = null;
+    document.addEventListener('touchstart', (event) => { touchStartX = event.changedTouches[0].screenX; }, { passive: true });
+    document.addEventListener('touchend', (event) => {
+      if (touchStartX == null) return;
+      const delta = event.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(delta) > 50) show(index + (delta < 0 ? 1 : -1));
+      touchStartX = null;
+    }, { passive: true });
+
+    window.addEventListener('hashchange', () => {
+      const requested = Number.parseInt(location.hash.slice(1), 10);
+      if (Number.isFinite(requested) && requested - 1 !== index) show(requested - 1, false);
+    });
+
+    const initial = Number.parseInt(location.hash.slice(1), 10);
+    show(Number.isFinite(initial) ? initial - 1 : 0, false);
+  </script>
+</body>
+</html>

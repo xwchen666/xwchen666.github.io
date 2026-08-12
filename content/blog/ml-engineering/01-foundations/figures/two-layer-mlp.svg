@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="760" viewBox="0 0 1320 760" role="img" aria-labelledby="title desc">
+  <title id="title">用网格表示的两层 MLP</title>
+  <desc id="desc">第一层由 B 乘 6 的输入矩阵与 6 乘 4 的权重矩阵相乘，得到 B 乘 4 的 Z1，经过 Sigmoid 得到 B 乘 4 的 hidden states H。第二层用 H 与 4 乘 1 的 W2 相乘，得到 B 乘 1 的 Z2，再经过 Sigmoid 得到 B 乘 1 的预测。</desc>
+  <defs>
+    <style>
+      :root{--bg:#fff;--fg:#172033;--muted:#526071;--line:#64748b;--input:#dcfce7;--weight:#ddd6fe;--state:#f3e8ff;--hidden:#fef3c7;--pred:#dbeafe;--label:#e0e7ff;--loss:#fee2e2;--op:#eff6ff;--accent:#2563eb}
+      @media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--muted:#cbd5e1;--line:#94a3b8;--input:#14532d;--weight:#4c1d95;--state:#581c87;--hidden:#713f12;--pred:#1e3a8a;--label:#312e81;--loss:#7f1d1d;--op:#172554;--accent:#60a5fa}}
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;fill:var(--fg)}.h{font-size:22px;font-weight:600}.m{font-size:18px;font-weight:600}.s{font-size:15px;fill:var(--muted)}.dots{font-size:23px;fill:var(--muted)}.cell{stroke:var(--line);stroke-width:1.2}.box{stroke:var(--line);stroke-width:2}.hidden-outline{stroke:var(--accent);stroke-width:2.5;fill:none;stroke-dasharray:7 5}.wire{stroke:var(--line);stroke-width:2.4;fill:none;marker-end:url(#a)}.reuse{stroke:var(--accent);stroke-width:2.6;fill:none;marker-end:url(#aa)}
+    </style>
+    <marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="var(--line)"/></marker>
+    <marker id="aa" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="var(--accent)"/></marker>
+
+    <!-- B×6: show row 1, row 2, ellipsis, row B -->
+    <g id="grid-b6">
+      <g>
+        <rect class="cell" x="0" y="0" width="28" height="28"/><rect class="cell" x="28" y="0" width="28" height="28"/><rect class="cell" x="56" y="0" width="28" height="28"/><rect class="cell" x="84" y="0" width="28" height="28"/><rect class="cell" x="112" y="0" width="28" height="28"/><rect class="cell" x="140" y="0" width="28" height="28"/>
+        <rect class="cell" x="0" y="28" width="28" height="28"/><rect class="cell" x="28" y="28" width="28" height="28"/><rect class="cell" x="56" y="28" width="28" height="28"/><rect class="cell" x="84" y="28" width="28" height="28"/><rect class="cell" x="112" y="28" width="28" height="28"/><rect class="cell" x="140" y="28" width="28" height="28"/>
+        <rect class="cell" x="0" y="112" width="28" height="28"/><rect class="cell" x="28" y="112" width="28" height="28"/><rect class="cell" x="56" y="112" width="28" height="28"/><rect class="cell" x="84" y="112" width="28" height="28"/><rect class="cell" x="112" y="112" width="28" height="28"/><rect class="cell" x="140" y="112" width="28" height="28"/>
+      </g>
+      <text x="84" y="93" text-anchor="middle" class="dots">⋮</text>
+    </g>
+
+    <!-- 6×4 -->
+    <g id="grid-64">
+      <rect class="cell" x="0" y="0" width="120" height="144"/>
+      <path class="cell" fill="none" d="M30 0V144M60 0V144M90 0V144M0 24H120M0 48H120M0 72H120M0 96H120M0 120H120"/>
+    </g>
+
+    <!-- B×4 -->
+    <g id="grid-b4">
+      <g>
+        <rect class="cell" x="0" y="0" width="28" height="28"/><rect class="cell" x="28" y="0" width="28" height="28"/><rect class="cell" x="56" y="0" width="28" height="28"/><rect class="cell" x="84" y="0" width="28" height="28"/>
+        <rect class="cell" x="0" y="28" width="28" height="28"/><rect class="cell" x="28" y="28" width="28" height="28"/><rect class="cell" x="56" y="28" width="28" height="28"/><rect class="cell" x="84" y="28" width="28" height="28"/>
+        <rect class="cell" x="0" y="112" width="28" height="28"/><rect class="cell" x="28" y="112" width="28" height="28"/><rect class="cell" x="56" y="112" width="28" height="28"/><rect class="cell" x="84" y="112" width="28" height="28"/>
+      </g>
+      <text x="56" y="93" text-anchor="middle" class="dots">⋮</text>
+    </g>
+
+    <!-- 4×1 -->
+    <g id="grid-41">
+      <rect class="cell" x="0" y="0" width="50" height="112"/>
+      <path class="cell" fill="none" d="M0 28H50M0 56H50M0 84H50"/>
+    </g>
+
+    <!-- B×1 -->
+    <g id="grid-b1">
+      <rect class="cell" x="0" y="0" width="50" height="28"/><rect class="cell" x="0" y="28" width="50" height="28"/><rect class="cell" x="0" y="112" width="50" height="28"/>
+      <text x="25" y="93" text-anchor="middle" class="dots">⋮</text>
+    </g>
+  </defs>
+
+  <rect width="1320" height="760" fill="var(--bg)"/>
+  <text x="35" y="42" class="h">两层 MLP：第一层生成 hidden states，第二层生成预测</text>
+
+  <!-- Layer 1 -->
+  <text x="35" y="82" class="m">第一层</text>
+  <g transform="translate(35 120)"><text x="84" y="-15" text-anchor="middle" class="h">X</text><use href="#grid-b6" fill="var(--input)"/><text x="84" y="174" text-anchor="middle" class="m">B × 6</text></g>
+  <text x="242" y="204" class="h">×</text>
+  <g transform="translate(290 118)"><text x="60" y="-13" text-anchor="middle" class="h">W₁</text><use href="#grid-64" fill="var(--weight)"/><text x="60" y="178" text-anchor="middle" class="m">6 × 4</text></g>
+  <text x="450" y="204" class="h">=</text>
+  <g transform="translate(500 120)"><text x="56" y="-15" text-anchor="middle" class="h">Z₁</text><use href="#grid-b4" fill="var(--state)"/><text x="56" y="174" text-anchor="middle" class="m">B × 4</text></g>
+  <g transform="translate(655 155)"><rect class="box" width="110" height="70" rx="10" fill="var(--op)"/><text x="55" y="42" text-anchor="middle" class="m">Sigmoid</text></g>
+  <path class="wire" d="M612 190H646"/>
+  <g transform="translate(820 105)"><rect class="hidden-outline" x="-16" y="-40" width="144" height="224" rx="13"/><text x="56" y="-15" text-anchor="middle" class="h">H</text><use href="#grid-b4" fill="var(--hidden)"/><text x="56" y="174" text-anchor="middle" class="m">B × 4</text><text x="56" y="202" text-anchor="middle" class="m">hidden states</text></g>
+  <path class="wire" d="M765 190H811"/>
+  <text x="1010" y="160" class="s">每个样本：</text><text x="1010" y="190" class="s">6 维输入 → 4 维隐藏表示</text>
+  <text x="290" y="332" class="s">形状检查： (B × 6)(6 × 4) = B × 4</text>
+
+  <!-- Reuse H -->
+  <path class="reuse" d="M876 310C876 380 120 345 120 430"/><text x="510" y="375" text-anchor="middle" class="s">同一个 H 作为第二层输入</text>
+
+  <!-- Layer 2 -->
+  <text x="35" y="425" class="m">第二层</text>
+  <g transform="translate(80 450)"><text x="56" y="-15" text-anchor="middle" class="h">H</text><use href="#grid-b4" fill="var(--hidden)"/><text x="56" y="174" text-anchor="middle" class="m">B × 4</text></g>
+  <text x="235" y="535" class="h">×</text>
+  <g transform="translate(280 465)"><text x="25" y="-15" text-anchor="middle" class="h">W₂</text><use href="#grid-41" fill="var(--weight)"/><text x="25" y="146" text-anchor="middle" class="m">4 × 1</text></g>
+  <text x="370" y="535" class="h">=</text>
+  <g transform="translate(415 450)"><text x="25" y="-15" text-anchor="middle" class="h">Z₂</text><use href="#grid-b1" fill="var(--state)"/><text x="25" y="174" text-anchor="middle" class="m">B × 1</text></g>
+  <g transform="translate(520 485)"><rect class="box" width="110" height="70" rx="10" fill="var(--op)"/><text x="55" y="42" text-anchor="middle" class="m">Sigmoid</text></g>
+  <path class="wire" d="M465 520H511"/>
+  <g transform="translate(685 450)"><text x="25" y="-15" text-anchor="middle" class="h">预测 ŷ</text><use href="#grid-b1" fill="var(--pred)"/><text x="25" y="174" text-anchor="middle" class="m">B × 1</text></g>
+  <path class="wire" d="M630 520H676"/>
+  <g transform="translate(805 450)"><text x="25" y="-15" text-anchor="middle" class="h">标签 Y</text><use href="#grid-b1" fill="var(--label)"/><text x="25" y="174" text-anchor="middle" class="m">B × 1</text></g>
+  <g transform="translate(930 465)"><rect class="box" width="260" height="115" rx="12" fill="var(--loss)"/><text x="130" y="34" text-anchor="middle" class="h">平均损失 L</text><text x="130" y="66" text-anchor="middle" class="m">每行先算 (Yᵢ−ŷᵢ)²</text><text x="130" y="94" text-anchor="middle" class="s">再对 B 个样本求平均</text></g>
+  <path class="wire" d="M735 520H921"/><path class="wire" d="M855 548C895 548 890 540 921 536"/>
+  <text x="280" y="700" class="s">形状检查： (B × 4)(4 × 1) = B × 1</text>
+</svg>

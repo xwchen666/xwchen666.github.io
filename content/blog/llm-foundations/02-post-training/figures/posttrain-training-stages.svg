@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
+  <title id="title">语言模型训练的三个阶段</title>
+  <desc id="desc">Pretraining 建立通用能力底座，Mid-training 定向补强领域和上下文能力，Post-Training 将能力组织成稳定行为。评测后根据短板返回相应阶段，而不是固定从 Pretraining 重新开始。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#334155"/>
+    </marker>
+    <marker id="feedbackArrow" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#667085"/>
+    </marker>
+    <style>
+      .title{font:700 30px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#172033}
+      .subtitle{font:400 17px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#667085}
+      .stage{font:700 26px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#172033}
+      .objective{font:600 17px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#344054}
+      .body{font:400 16px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#596579}
+      .route{font:400 14px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#596579}
+      .num{font:700 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#172033;text-anchor:middle}
+      .arrow{stroke:#334155;stroke-width:2.5;fill:none;marker-end:url(#arrow);stroke-linecap:round}
+      .feedback{stroke:#667085;stroke-width:2;fill:none;stroke-dasharray:6 6;marker-end:url(#feedbackArrow);stroke-linecap:round}
+    </style>
+  </defs>
+
+  <rect width="1200" height="500" fill="#FBFCFE"/>
+  <text x="55" y="54" class="title">语言模型训练的三个阶段</text>
+  <text x="55" y="84" class="subtitle">能力底座 → 定向补强 → 行为塑造</text>
+
+  <g>
+    <rect x="55" y="125" width="310" height="230" rx="22" fill="#E6F1FF" stroke="#8EB9EF" stroke-width="2"/>
+    <circle cx="92" cy="163" r="18" fill="#BFD9FA"/>
+    <text x="92" y="169" class="num">1</text>
+    <text x="122" y="171" class="stage">Pretraining</text>
+    <text x="85" y="216" class="objective">大规模 next-token prediction</text>
+    <line x1="85" y1="237" x2="335" y2="237" stroke="#B4CAE6" stroke-width="1.5"/>
+    <text x="85" y="273" class="body">学习语言、知识与通用模式</text>
+    <text x="85" y="305" class="body">建立基础表示和广泛能力范围</text>
+    <text x="85" y="337" class="body">产出可继续训练的 base model</text>
+  </g>
+
+  <path class="arrow" d="M372 240 H425"/>
+
+  <g>
+    <rect x="435" y="125" width="310" height="230" rx="22" fill="#FFF3D9" stroke="#E5B95E" stroke-width="2"/>
+    <circle cx="472" cy="163" r="18" fill="#F4D58D"/>
+    <text x="472" y="169" class="num">2</text>
+    <text x="502" y="171" class="stage">Mid-training</text>
+    <text x="465" y="216" class="objective">continued pretraining</text>
+    <line x1="465" y1="237" x2="715" y2="237" stroke="#E8CA8A" stroke-width="1.5"/>
+    <text x="465" y="273" class="body">调整领域和数据配比</text>
+    <text x="465" y="305" class="body">扩展长上下文或适配局部结构</text>
+    <text x="465" y="337" class="body">定向补足目标任务需要的能力</text>
+  </g>
+
+  <path class="arrow" d="M752 240 H805"/>
+
+  <g>
+    <rect x="815" y="125" width="330" height="230" rx="22" fill="#E4F5E9" stroke="#74BD8C" stroke-width="2"/>
+    <circle cx="852" cy="163" r="18" fill="#B9E3C6"/>
+    <text x="852" y="169" class="num">3</text>
+    <text x="882" y="171" class="stage">Post-Training</text>
+    <text x="845" y="216" class="objective">SFT · Distillation · RL</text>
+    <line x1="845" y1="237" x2="1115" y2="237" stroke="#A9D4B6" stroke-width="1.5"/>
+    <text x="845" y="273" class="body">组织指令遵循、推理与工具使用</text>
+    <text x="845" y="305" class="body">对齐偏好、安全和输出格式</text>
+    <text x="845" y="337" class="body">把已有能力变成稳定目标行为</text>
+  </g>
+
+  <path class="arrow" d="M1080 357 V440 H1040"/>
+
+  <rect x="160" y="395" width="880" height="90" rx="18" fill="#FFFFFF" stroke="#AAB4C3" stroke-width="2"/>
+  <text x="600" y="421" class="objective" text-anchor="middle">Evaluation &amp; iteration</text>
+  <text x="600" y="446" class="body" text-anchor="middle">根据评测结果返回相应阶段</text>
+  <text x="600" y="471" class="route" text-anchor="middle">基础能力 → Pretraining　·　领域 / 上下文 → Mid-training　·　行为 / 对齐 → Post-Training</text>
+
+  <path class="feedback" d="M210 395 V363"/>
+  <path class="feedback" d="M590 395 V363"/>
+  <path class="feedback" d="M980 395 V363"/>
+</svg>

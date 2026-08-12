@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="930" viewBox="0 0 1500 930" role="img" aria-labelledby="title desc">
+  <title id="title">GPT Decoder、Causal Masked Self-Attention 与自回归生成</title>
+  <desc id="desc">图分三层：第一层展示 token ID 从 embedding table 查出向量并加入位置信息，得到初始 hidden states，再经过多层 GPT Decoder block、最终 LayerNorm 和 LM Head 得到 logits；第二层展开 pre-norm Decoder block 的 Attention、MLP 和两条残差连接；第三层展开 nanoGPT 风格的 CausalSelfAttention，从 c_attn 一次生成 QKV，拆分 heads，执行因果缩放点积 Attention，再拼接并经过 c_proj。</desc>
+  <defs>
+    <style>
+      :root{--bg:#fff;--fg:#172033;--muted:#526071;--line:#64748b;--arrow:#2563eb;--res:#dc2626;--token:#dcfce7;--hidden:#dbeafe;--param:#ede9fe;--attn:#fef3c7;--mlp:#fce7f3;--node:#f1f5f9;--mask:#fee2e2}
+      @media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--muted:#cbd5e1;--line:#94a3b8;--arrow:#60a5fa;--res:#f87171;--token:#14532d;--hidden:#172554;--param:#4c1d95;--attn:#713f12;--mlp:#831843;--node:#1f2937;--mask:#7f1d1d}}
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;fill:var(--fg)}
+      .h{font-size:23px;font-weight:600}.m{font-size:18px;font-weight:600}.s{font-size:15px;fill:var(--muted)}.xs{font-size:13px;fill:var(--muted)}
+      .box{stroke:var(--line);stroke-width:2}.grid{stroke:var(--line);stroke-width:1}
+      .wire{stroke:var(--arrow);stroke-width:2;fill:none;marker-end:url(#a)}
+      .res{stroke:var(--res);stroke-width:1.8;fill:none;marker-end:url(#r)}
+      .divider{stroke:var(--line);stroke-width:1.4}
+    </style>
+    <marker id="a" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--arrow)"/></marker>
+    <marker id="r" markerWidth="7" markerHeight="7" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="var(--res)"/></marker>
+  </defs>
+  <rect width="1500" height="930" fill="var(--bg)"/>
+  <text x="30" y="42" class="h">① GPT 整体：Decoder block 堆叠 + 自回归生成</text>
+  <g transform="translate(35 75)"><rect class="box" width="135" height="95" rx="9" fill="var(--token)"/><text x="67" y="29" text-anchor="middle" class="m">Token IDs</text><rect x="23" y="48" width="88" height="24" fill="none" class="grid"/><path class="grid" d="M45 48V72M67 48V72M89 48V72"/></g>
+  <g transform="translate(220 60)"><rect class="box" width="190" height="125" rx="9" fill="var(--param)"/><text x="95" y="25" text-anchor="middle" class="m">查 Embedding table</text><rect x="35" y="38" width="120" height="34" fill="none" class="grid"/><path class="grid" d="M35 55H155M55 38V72M75 38V72M95 38V72M115 38V72M135 38V72"/><text x="95" y="96" text-anchor="middle" class="xs">Wte [V × C]，按 ID 取行</text><text x="95" y="116" text-anchor="middle" class="xs">再加入位置信息</text></g>
+  <g transform="translate(460 75)"><rect class="box" width="145" height="95" rx="9" fill="var(--hidden)"/><text x="72" y="24" text-anchor="middle" class="m">初始状态 X₀</text><rect x="25" y="41" width="95" height="28" fill="none" class="grid"/><path class="grid" d="M44 41V69M63 41V69M82 41V69M101 41V69"/><text x="72" y="86" text-anchor="middle" class="xs">B × T × C</text></g>
+  <g transform="translate(655 55)"><rect class="box" width="250" height="135" rx="11" fill="var(--attn)"/><text x="125" y="34" text-anchor="middle" class="h">GPT Decoder block</text><text x="125" y="66" text-anchor="middle" class="m">Causal Attention + MLP</text><text x="125" y="96" text-anchor="middle" class="s">重复 L 层</text><text x="125" y="120" text-anchor="middle" class="xs">hidden states：B × T × C</text></g>
+  <g transform="translate(955 75)"><rect class="box" width="110" height="95" rx="9" fill="var(--node)"/><text x="55" y="40" text-anchor="middle" class="m">LN<tspan baseline-shift="sub" font-size="12">f</tspan></text><text x="55" y="68" text-anchor="middle" class="s">最终归一化</text></g>
+  <g transform="translate(1115 65)"><rect class="box" width="145" height="115" rx="9" fill="var(--param)"/><text x="72" y="34" text-anchor="middle" class="m">LM Head</text><text x="72" y="63" text-anchor="middle" class="s">C → Vocab</text><text x="72" y="91" text-anchor="middle" class="s">得到 logits</text></g>
+  <g transform="translate(1310 75)"><rect class="box" width="150" height="95" rx="9" fill="var(--token)"/><text x="75" y="29" text-anchor="middle" class="m">采样 next token</text><text x="75" y="58" text-anchor="middle" class="s">追加到序列</text><text x="75" y="82" text-anchor="middle" class="xs">继续下一步 decode</text></g>
+  <path class="wire" d="M170 122H211M410 122H451M605 122H646M905 122H946M1065 122H1106M1260 122H1301"/>
+  <path class="res" d="M1385 170C1385 225 102 225 102 178"/>
+  <text x="750" y="240" text-anchor="middle" class="s">每得到一个 token，就把它追加到输入，再执行下一步</text>
+
+  <line x1="30" y1="255" x2="1470" y2="255" class="divider"/>
+  <text x="30" y="295" class="h">② 展开一个 pre-norm GPT Decoder block</text>
+  <g transform="translate(35 330)"><rect class="box" width="130" height="80" rx="9" fill="var(--hidden)"/><text x="65" y="31" text-anchor="middle" class="m">输入 X</text><text x="65" y="57" text-anchor="middle" class="s">hidden states</text></g>
+  <g transform="translate(215 340)"><rect class="box" width="105" height="60" rx="8" fill="var(--node)"/><text x="52" y="37" text-anchor="middle" class="m">LN₁</text></g>
+  <g transform="translate(370 325)"><rect class="box" width="220" height="90" rx="9" fill="var(--attn)"/><text x="110" y="32" text-anchor="middle" class="m">Causal Masked Attention</text><text x="110" y="61" text-anchor="middle" class="s">只读取自己和左侧 token</text></g>
+  <g transform="translate(640 340)"><circle cx="30" cy="30" r="29" fill="var(--node)" class="box"/><text x="30" y="38" text-anchor="middle" class="h">+</text></g>
+  <g transform="translate(735 330)"><rect class="box" width="130" height="80" rx="9" fill="var(--hidden)"/><text x="65" y="31" text-anchor="middle" class="m">H</text><text x="65" y="57" text-anchor="middle" class="s">Attention 后</text></g>
+  <g transform="translate(915 340)"><rect class="box" width="105" height="60" rx="8" fill="var(--node)"/><text x="52" y="37" text-anchor="middle" class="m">LN₂</text></g>
+  <g transform="translate(1070 325)"><rect class="box" width="180" height="90" rx="9" fill="var(--mlp)"/><text x="90" y="32" text-anchor="middle" class="m">MLP</text><text x="90" y="61" text-anchor="middle" class="s">C → 4C → C</text></g>
+  <g transform="translate(1300 340)"><circle cx="30" cy="30" r="29" fill="var(--node)" class="box"/><text x="30" y="38" text-anchor="middle" class="h">+</text></g>
+  <g transform="translate(1385 330)"><rect class="box" width="85" height="80" rx="9" fill="var(--hidden)"/><text x="42" y="31" text-anchor="middle" class="m">Y</text><text x="42" y="57" text-anchor="middle" class="xs">下一层</text></g>
+  <path class="wire" d="M165 370H206M320 370H361M590 370H631M700 370H726M865 370H906M1020 370H1061M1250 370H1291M1360 370H1376"/>
+  <circle cx="185" cy="370" r="4" fill="var(--res)"/>
+  <path class="res" d="M185 370V465H670V410"/><text x="390" y="458" text-anchor="middle" class="s">skip X：H = X + Attention(LN₁(X))</text>
+  <circle cx="885" cy="370" r="4" fill="var(--res)"/>
+  <path class="res" d="M885 370V485H1330V410"/><text x="1090" y="478" text-anchor="middle" class="s">skip H：Y = H + MLP(LN₂(H))</text>
+
+  <line x1="30" y1="525" x2="1470" y2="525" class="divider"/>
+  <text x="30" y="565" class="h">③ nanoGPT 风格的 CausalSelfAttention 数据流</text>
+  <g transform="translate(35 610)"><rect class="box" width="140" height="105" rx="9" fill="var(--hidden)"/><text x="70" y="28" text-anchor="middle" class="m">X</text><rect x="22" y="44" width="96" height="30" fill="none" class="grid"/><path class="grid" d="M38 44V74M54 44V74M70 44V74M86 44V74M102 44V74"/><text x="70" y="94" text-anchor="middle" class="xs">B × T × C</text></g>
+  <g transform="translate(225 595)"><rect class="box" width="190" height="135" rx="9" fill="var(--param)"/><text x="95" y="31" text-anchor="middle" class="m">c_attn</text><text x="95" y="59" text-anchor="middle" class="s">Linear: C → 3C</text><rect x="35" y="76" width="120" height="35" fill="none" class="grid"/><path class="grid" d="M55 76V111M75 76V111M95 76V111M115 76V111M135 76V111"/><text x="95" y="128" text-anchor="middle" class="xs">一次投影生成 QKV</text></g>
+  <g transform="translate(465 585)"><rect class="box" width="215" height="155" rx="9" fill="var(--attn)"/><text x="107" y="27" text-anchor="middle" class="m">Q、K、V</text><rect x="28" y="45" width="160" height="24" fill="none" class="grid"/><rect x="28" y="78" width="160" height="24" fill="none" class="grid"/><rect x="28" y="111" width="160" height="24" fill="none" class="grid"/><path class="grid" d="M48 45V69M68 45V69M88 45V69M108 45V69M128 45V69M148 45V69M168 45V69M48 78V102M68 78V102M88 78V102M108 78V102M128 78V102M148 78V102M168 78V102M48 111V135M68 111V135M88 111V135M108 111V135M128 111V135M148 111V135M168 111V135"/><text x="107" y="151" text-anchor="middle" class="xs">各自 B × T × C</text></g>
+  <g transform="translate(730 595)"><rect class="box" width="180" height="135" rx="9" fill="var(--node)"/><text x="90" y="31" text-anchor="middle" class="m">Split heads</text><text x="90" y="61" text-anchor="middle" class="s">reshape + transpose</text><text x="90" y="91" text-anchor="middle" class="s">B × h × T × d<tspan baseline-shift="sub" font-size="12">h</tspan></text><text x="90" y="118" text-anchor="middle" class="xs">d<tspan baseline-shift="sub" font-size="10">h</tspan> = C / h</text></g>
+  <g transform="translate(960 580)"><rect class="box" width="235" height="165" rx="9" fill="var(--mask)"/><text x="117" y="28" text-anchor="middle" class="m">Causal SDPA</text><text x="117" y="53" text-anchor="middle" class="s">is_causal=True</text><path d="M65 75H170V140H65Z" fill="none" class="grid"/><path d="M65 75V140M86 75V140M107 75V140M128 75V140M149 75V140M170 75V140M65 88H170M65 101H170M65 114H170M65 127H170" class="grid"/><path d="M65 75L65 140L170 140Z" fill="var(--attn)" opacity=".75"/><text x="117" y="158" text-anchor="middle" class="xs">下三角：看不到未来 token</text></g>
+  <g transform="translate(1245 595)"><rect class="box" width="205" height="135" rx="9" fill="var(--param)"/><text x="102" y="31" text-anchor="middle" class="m">Concat + c_proj</text><text x="102" y="61" text-anchor="middle" class="s">拼回 B × T × C</text><rect x="42" y="78" width="120" height="30" fill="none" class="grid"/><path class="grid" d="M62 78V108M82 78V108M102 78V108M122 78V108M142 78V108"/><text x="102" y="126" text-anchor="middle" class="xs">Attention 输出</text></g>
+  <path class="wire" d="M175 662H216M415 662H456M680 662H721M910 662H951M1195 662H1236"/>
+  <g transform="translate(275 800)"><rect class="box" width="950" height="80" rx="10" fill="var(--node)"/><text x="475" y="29" text-anchor="middle" class="m">训练：所有位置并行预测右移一位的 token</text><text x="475" y="57" text-anchor="middle" class="m">生成：只取最后位置的 logits，每次追加 1 个 token，再循环</text></g>
+  <text x="750" y="915" text-anchor="middle" class="s">C 是 hidden size，T 是序列长度，h 是 attention heads 数量。</text>
+</svg>

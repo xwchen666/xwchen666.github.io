@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>大模型基础｜02 Post-Training</title>
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+  <style>
+    :root {
+      --ink: #111827;
+      --muted: #65758f;
+      --blue: #3b82f6;
+      --blue-dark: #1d4ed8;
+      --blue-soft: #eaf6ff;
+      --green: #16815d;
+      --green-soft: #ebf8f2;
+      --amber: #b76b00;
+      --amber-soft: #fff5dc;
+      --red: #bd3f4b;
+      --red-soft: #fff0f2;
+      --violet: #7257c8;
+      --violet-soft: #f2efff;
+      --panel: #f4f7fb;
+      --line: #cbd8e8;
+      --white: #ffffff;
+      --shadow: 0 24px 70px rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #e9eef5;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    button { font: inherit; }
+    sub { font-size: .72em; }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 22px 22px 62px;
+    }
+
+    .stage {
+      position: relative;
+      width: min(calc((100vh - 84px) * 16 / 9), calc(100vw - 44px));
+      aspect-ratio: 16 / 9;
+      background: var(--white);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      padding: 3.2% 3.8% 3.4%;
+      background: var(--white);
+    }
+
+    .slide.active {
+      display: grid;
+      animation: enter 180ms ease-out;
+    }
+
+    @keyframes enter {
+      from { opacity: 0; transform: translateX(12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .eyebrow {
+      margin: 0 0 1.2%;
+      color: var(--muted);
+      font-size: clamp(10px, 1.3vw, 18px);
+      font-weight: 750;
+      letter-spacing: .02em;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+
+    h1 {
+      margin-bottom: 2.4%;
+      font-size: clamp(34px, 5vw, 73px);
+      line-height: 1.08;
+      letter-spacing: -.035em;
+    }
+
+    h2 {
+      margin-bottom: 2.2%;
+      font-size: clamp(24px, 3.15vw, 46px);
+      line-height: 1.12;
+      letter-spacing: -.025em;
+    }
+
+    h3 {
+      margin-bottom: .8em;
+      font-size: clamp(15px, 1.9vw, 28px);
+      line-height: 1.2;
+    }
+
+    .title-term {
+      text-decoration-line: underline;
+      text-decoration-thickness: .13em;
+      text-underline-offset: .15em;
+      text-decoration-skip-ink: none;
+    }
+
+    .title-term.trajectory { text-decoration-color: var(--violet); }
+    .title-term.feedback { text-decoration-color: var(--green); }
+
+    .accent {
+      width: 6.2%;
+      height: 7px;
+      margin: 0 0 2.4%;
+      background: var(--blue);
+    }
+
+    .muted { color: var(--muted); }
+    .blue { color: var(--blue-dark); }
+    .green { color: var(--green); }
+    .amber { color: var(--amber); }
+    .red { color: var(--red); }
+    .violet { color: var(--violet); }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .blue-panel { border-color: #c6e7fb; background: var(--blue-soft); }
+    .green-panel { border-color: #b8e3d3; background: var(--green-soft); }
+    .amber-panel { border-color: #efd59c; background: var(--amber-soft); }
+    .red-panel { border-color: #f0c6cb; background: var(--red-soft); }
+    .violet-panel { border-color: #d9d0f8; background: var(--violet-soft); }
+
+    .section-nav {
+      position: absolute;
+      top: 2.5%;
+      right: 3.8%;
+      z-index: 8;
+      display: flex;
+      align-items: center;
+      gap: .35vw;
+      padding: .35% .5%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .94);
+    }
+
+    .section-nav.hidden { display: none; }
+
+    .section-nav button {
+      padding: .35em .68em;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: clamp(8px, .76vw, 12px);
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .section-nav button:hover { color: var(--blue); }
+    .section-nav button.active { background: var(--blue-soft); color: var(--blue-dark); }
+
+    .cover {
+      grid-template-columns: 1fr;
+      align-items: center;
+    }
+
+    .cover > div { max-width: 900px; }
+
+    .cover .subtitle {
+      font-size: clamp(19px, 2.55vw, 37px);
+      font-weight: 700;
+      line-height: 1.28;
+    }
+
+    .cover .meta {
+      margin-top: 8%;
+      font-size: clamp(12px, 1.6vw, 23px);
+    }
+
+    .cover .source-note {
+      max-width: 860px;
+      margin: 8% 0 0;
+      color: var(--muted);
+      font-size: clamp(11px, 1.18vw, 17px);
+      line-height: 1.65;
+    }
+
+    .cover .source-note a {
+      color: inherit;
+      text-decoration-color: color-mix(in srgb, var(--blue) 60%, transparent);
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: .18em;
+    }
+
+    .cover .source-note a:hover { color: var(--blue-dark); }
+
+    .agenda-slide,
+    .content-slide,
+    .summary-slide {
+      grid-template-rows: auto auto 1fr auto;
+    }
+
+    .agenda-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      grid-auto-flow: column;
+      column-gap: 5%;
+      row-gap: 0;
+      align-items: stretch;
+    }
+
+    .agenda-item {
+      display: grid;
+      grid-template-columns: 3.2em minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      column-gap: 4%;
+      align-content: start;
+      padding: 3.2% 1.5% 4%;
+      border: 0;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .agenda-item:nth-child(4),
+    .agenda-item:nth-child(5) { border-top-color: var(--blue); }
+
+    .agenda-item .num {
+      grid-row: 1 / 3;
+      align-self: start;
+      color: var(--blue);
+      font-size: clamp(18px, 2.2vw, 32px);
+      font-weight: 800;
+    }
+
+    .agenda-item h3 { margin: 0 0 .35em; font-size: clamp(15px, 1.6vw, 24px); }
+    .agenda-item p { margin: 0; color: var(--muted); font-size: clamp(10px, 1.05vw, 16px); line-height: 1.42; }
+
+    .body-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 3.2fr) minmax(200px, .95fr);
+      gap: 2.2%;
+      align-items: stretch;
+    }
+
+    .body-grid.wide { grid-template-columns: minmax(0, 3.8fr) minmax(180px, .9fr); }
+    .body-grid.equal { grid-template-columns: 1fr 1fr; }
+    .body-grid.text-heavy { grid-template-columns: minmax(0, 1.35fr) minmax(0, .85fr); }
+
+    .figure {
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 1.2%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .figure img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .figure.tall img { width: auto; height: 100%; }
+    .figure.flush { padding: .4%; }
+
+    .stack {
+      min-height: 0;
+      display: grid;
+      gap: 4.5%;
+    }
+
+    .stack.two { grid-template-rows: 1fr 1fr; }
+    .stack.three { grid-template-rows: 1fr 1fr 1fr; }
+
+    .callout {
+      display: grid;
+      align-content: center;
+      padding: 6%;
+      overflow: hidden;
+    }
+
+    .callout h3 { margin-bottom: .45em; }
+    .callout p {
+      margin-bottom: 0;
+      font-size: clamp(11px, 1.28vw, 19px);
+      line-height: 1.4;
+    }
+
+    .callout.compact { padding: 5%; }
+    .callout.compact h3 { font-size: clamp(14px, 1.32vw, 20px); }
+    .callout.compact p { font-size: clamp(10px, 1.02vw, 15px); line-height: 1.3; }
+    .callout.tight { padding: 5%; }
+    .callout.tight h3 { margin-bottom: .3em; }
+
+    .formula-card {
+      justify-items: center;
+      padding: 6%;
+      text-align: center;
+    }
+
+    .formula-card h3 {
+      justify-self: start;
+      text-align: left;
+    }
+
+    .equation {
+      margin: .35em 0 .6em;
+      color: var(--blue-dark);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(18px, 2.15vw, 32px);
+      font-weight: 700;
+      line-height: 1.55;
+    }
+
+    .equation-line { display: block; }
+
+    .fraction {
+      display: inline-grid;
+      grid-template-rows: auto auto;
+      margin: 0 .12em;
+      vertical-align: middle;
+      line-height: 1.15;
+    }
+
+    .fraction > span:first-child {
+      padding: 0 .16em .08em;
+      border-bottom: 1.5px solid currentColor;
+    }
+
+    .fraction > span:last-child { padding-top: .08em; }
+
+    .formula-card .detail {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(11px, 1.18vw, 17px);
+      line-height: 1.45;
+    }
+
+    .full-figure-slide {
+      grid-template-rows: 1fr;
+      padding: 1.4% 2.2%;
+      background: #fbfcfe;
+    }
+
+    .full-figure-slide .figure {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: #fbfcfe;
+    }
+
+    .bottom-note {
+      margin-top: 1.2%;
+      padding: .65% 2%;
+      text-align: center;
+      font-size: clamp(11px, 1.28vw, 19px);
+      font-weight: 700;
+    }
+
+    .footer {
+      align-self: end;
+      display: flex;
+      justify-content: space-between;
+      gap: 2%;
+      margin-top: 1.2%;
+      color: var(--muted);
+      font-size: clamp(8px, .88vw, 13px);
+      line-height: 1.3;
+    }
+
+    .footer .source {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .footer .source a {
+      color: inherit;
+      text-decoration-color: var(--blue);
+      text-underline-offset: .18em;
+    }
+
+    .footer .source a:hover { color: var(--blue-dark); }
+
+    .math-formula mjx-container[display="true"] {
+      margin: 0 !important;
+      overflow: visible;
+    }
+
+    .cards {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2.2%;
+      align-items: stretch;
+    }
+
+    .cards.four { grid-template-columns: repeat(4, 1fr); }
+
+    .metric {
+      display: grid;
+      align-content: center;
+      padding: 7%;
+    }
+
+    .metric .value {
+      margin: 0 0 .45em;
+      color: var(--blue);
+      font-size: clamp(27px, 3.5vw, 52px);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .metric .label { margin-bottom: .75em; font-size: clamp(15px, 1.75vw, 26px); font-weight: 750; }
+    .metric .detail { margin: 0; color: var(--muted); font-size: clamp(11px, 1.24vw, 18px); line-height: 1.5; }
+
+    .opd-prereq {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 5%;
+      padding-top: 1%;
+    }
+
+    .opd-prereq-lead {
+      padding: 2.1% 0;
+      border-top: 2px solid var(--blue);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .opd-prereq-lead .statement {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(13px, 1.42vw, 21px);
+      line-height: 1.5;
+    }
+
+    .opd-prereq-columns {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+    }
+
+    .opd-prereq-group {
+      min-width: 0;
+      padding: 0 8% 0 0;
+    }
+
+    .opd-prereq-group + .opd-prereq-group {
+      padding: 0 0 0 8%;
+      border-left: 1px solid var(--line);
+    }
+
+    .opd-prereq-group h3 {
+      margin-bottom: .8em;
+      font-size: clamp(20px, 2.25vw, 34px);
+    }
+
+    .opd-prereq-list {
+      display: grid;
+      gap: 1em;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .opd-prereq-list li {
+      position: relative;
+      margin: 0;
+      padding-left: 1.35em;
+      color: var(--muted);
+      font-size: clamp(12px, 1.28vw, 19px);
+      line-height: 1.48;
+    }
+
+    .opd-prereq-list li::before {
+      position: absolute;
+      top: .56em;
+      left: 0;
+      width: .46em;
+      height: .46em;
+      border-radius: 50%;
+      background: var(--blue);
+      content: "";
+    }
+
+    .opd-prereq-list strong { color: var(--ink); }
+
+    .pipeline-cards .metric {
+      align-content: start;
+      grid-template-rows: 3em auto 1fr;
+    }
+
+    .pipeline-cards .metric .value {
+      max-width: 100%;
+      margin-bottom: 0;
+      overflow: hidden;
+      font-size: clamp(22px, 2.3vw, 34px);
+      line-height: 1.1;
+      text-overflow: clip;
+    }
+
+    .pipeline-cards .metric .label { align-self: start; }
+
+    .pipeline-compare {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: minmax(0, 1fr) auto;
+      gap: 2.2%;
+    }
+
+    .pipeline-route {
+      display: grid;
+      align-content: center;
+      padding: 4.5%;
+    }
+
+    .pipeline-route .models {
+      margin: 0 0 .35em;
+      color: var(--blue);
+      font-size: clamp(20px, 2.25vw, 34px);
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .pipeline-route h3 { margin-bottom: .55em; }
+    .pipeline-route p:last-child {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(11px, 1.2vw, 18px);
+      line-height: 1.45;
+    }
+
+    .pipeline-difference {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2.4%;
+      align-items: center;
+      padding: 1.3% 2.2%;
+    }
+
+    .pipeline-difference h3 {
+      margin: 0;
+      color: var(--amber);
+      font-size: clamp(14px, 1.45vw, 21px);
+      white-space: nowrap;
+    }
+
+    .pipeline-difference p {
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(10px, 1.08vw, 16px);
+      line-height: 1.4;
+    }
+
+    .process {
+      display: grid;
+      grid-template-columns: repeat(7, auto);
+      gap: 1vw;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .process-box {
+      display: grid;
+      place-items: center;
+      min-width: 10vw;
+      min-height: 8.2vw;
+      padding: 1vw;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+      text-align: center;
+    }
+
+    .process-box strong { font-size: clamp(13px, 1.5vw, 22px); }
+    .process-box span { margin-top: .55em; color: var(--muted); font-size: clamp(9px, .95vw, 14px); }
+    .process-arrow { color: var(--blue); font-size: clamp(20px, 2.8vw, 40px); font-weight: 800; }
+
+    .compare-table {
+      width: 100%;
+      height: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      font-size: clamp(9px, 1vw, 15px);
+    }
+
+    .compare-table th,
+    .compare-table td {
+      padding: .68em .8em;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+      line-height: 1.3;
+    }
+
+    .compare-table th:last-child,
+    .compare-table td:last-child { border-right: 0; }
+    .compare-table tr:last-child td { border-bottom: 0; }
+    .compare-table th { background: var(--panel); color: #44546b; font-weight: 800; }
+    .compare-table td:first-child { font-weight: 800; white-space: nowrap; }
+    .compare-table tr.highlight td { background: var(--blue-soft); }
+
+    .kl-compare-table th:nth-child(1) { width: 12%; }
+    .kl-compare-table th:nth-child(2) { width: 26%; }
+    .kl-compare-table th:nth-child(3) { width: 27%; }
+    .kl-compare-table th:nth-child(4) { width: 35%; }
+    .kl-compare-table td:nth-child(3) {
+      color: var(--blue-dark);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .choice-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2.5%;
+      align-items: stretch;
+    }
+
+    .choice {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+      padding: 6%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .choice .num { color: var(--blue); font-size: clamp(23px, 3vw, 44px); font-weight: 800; }
+    .choice h3 { margin: .85em 0 .55em; font-size: clamp(15px, 1.65vw, 24px); }
+    .choice p { margin: 0; color: var(--muted); font-size: clamp(10px, 1.14vw, 17px); line-height: 1.5; }
+
+    .quote-slide {
+      grid-template-columns: minmax(0, 1.8fr) minmax(230px, .8fr);
+      gap: 6%;
+      align-items: center;
+    }
+
+    .quote-slide blockquote {
+      margin: 4% 0 0;
+      padding-left: 5%;
+      border-left: 8px solid var(--blue);
+      color: var(--ink);
+      font-size: clamp(21px, 3vw, 44px);
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .quote-slide .side-note { padding: 10%; }
+    .quote-slide .side-note p { margin: 0; color: var(--muted); font-size: clamp(12px, 1.45vw, 21px); line-height: 1.55; }
+
+    .summary-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3%;
+      align-items: stretch;
+    }
+
+    .summary-card {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      align-content: start;
+      padding: 7%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel);
+    }
+
+    .summary-card:nth-child(2) { border-color: #c6e7fb; background: var(--blue-soft); }
+    .summary-card .num { color: var(--blue); font-size: clamp(22px, 3vw, 44px); font-weight: 800; }
+    .summary-card h3 { margin: 1em 0 .7em; font-size: clamp(16px, 1.8vw, 27px); }
+    .summary-card p { margin: 0; color: var(--muted); font-size: clamp(11px, 1.25vw, 18px); line-height: 1.55; }
+
+    .summary-flow {
+      margin-top: 1.2%;
+      padding: .8% 2%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2.2%;
+      text-align: center;
+      font-size: clamp(11px, 1.25vw, 18px);
+      font-weight: 750;
+    }
+
+    .summary-flow strong { color: var(--blue-dark); }
+    .summary-flow .arrow { color: var(--blue); font-size: 1.35em; }
+
+    .controls {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateX(-50%);
+      color: #eef5ff;
+    }
+
+    .controls button {
+      width: 38px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 9px;
+      background: #152033;
+      color: white;
+      cursor: pointer;
+    }
+
+    .controls button:hover { background: var(--blue); }
+    .counter { min-width: 72px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .progress {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      z-index: 12;
+      height: 4px;
+      width: 0;
+      background: var(--blue);
+      transition: width 180ms ease;
+    }
+
+    .hint { position: fixed; right: 18px; bottom: 18px; color: #66758a; font-size: 12px; }
+    .speaker-notes { display: none; }
+
+    @media (max-width: 760px) {
+      .deck { padding: 8px 8px 50px; }
+      .stage { width: calc(100vw - 16px); }
+      .hint { display: none; }
+    }
+
+    @media print {
+      html, body { height: auto; overflow: visible; background: #fff; }
+      .deck { display: block; height: auto; padding: 0; }
+      .stage { width: 100%; height: auto; aspect-ratio: auto; box-shadow: none; overflow: visible; }
+      .slide, .slide.active {
+        position: relative;
+        display: grid;
+        width: 13.333in;
+        height: 7.5in;
+        page-break-after: always;
+        animation: none;
+      }
+      .controls, .progress, .hint, .section-nav { display: none; }
+      @page { size: 13.333in 7.5in; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck" aria-label="机器学习工程基础 Post-Training 演示文稿">
+    <div class="stage">
+      <nav class="section-nav hidden" id="sectionNav" aria-label="章节导航">
+        <button type="button" data-section="stages" data-jump="2">训练阶段</button>
+        <button type="button" data-section="overview" data-jump="4">算法总览</button>
+        <button type="button" data-section="cases" data-jump="6">前沿案例</button>
+        <button type="button" data-section="algorithms" data-jump="9">算法详情</button>
+        <button type="button" data-section="distributions" data-jump="18">分布和梯度</button>
+        <button type="button" data-section="selection" data-jump="23">方法选择</button>
+      </nav>
+
+      <section class="slide cover active" data-title="封面">
+        <div>
+          <p class="eyebrow">LLM Foundations</p>
+          <div class="accent"></div>
+          <h1>Post-Training Algorithms</h1>
+          <p class="source-note">Content primarily based on Will Brown’s <a href="https://x.com/willccbb/status/2050038277454143918" target="_blank" rel="noopener noreferrer"><cite>On SFT, RL, and on-policy distillation</cite></a> and Nrehiew’s <a href="https://nrehiew.github.io/blog/sft_rl_opd/" target="_blank" rel="noopener noreferrer"><cite>SFT, RL, and On-Policy Distillation: A Distributional View</cite></a>.</p>
+        </div>
+        <aside class="speaker-notes">[Sources]
+- https://x.com/willccbb/status/2050038277454143918
+- https://nrehiew.github.io/blog/sft_rl_opd/</aside>
+      </section>
+
+      <section class="slide agenda-slide" data-title="内容导航" data-section="agenda">
+        <p class="eyebrow">NAVIGATION</p>
+        <div><h2>内容导览</h2><div class="accent"></div></div>
+        <div class="agenda-grid">
+          <article class="agenda-item"><span class="num">01</span><h3>训练阶段</h3><p>预训练、中期训练和后训练各自负责什么</p></article>
+          <article class="agenda-item"><span class="num">02</span><h3>算法总览</h3><p>SFT、RFT、RL 和 OPD 有什么区别</p></article>
+          <article class="agenda-item"><span class="num">03</span><h3>前沿案例</h3><p>几个公开模型的后训练流程</p></article>
+          <article class="agenda-item"><span class="num">04</span><h3>算法详情</h3><p>SFT、RFT、RL 与 OPD 分别如何训练</p></article>
+          <article class="agenda-item"><span class="num">05</span><h3>分布和梯度</h3><p>States、KL 方向与梯度形态如何共同影响更新</p></article>
+          <article class="agenda-item"><span class="num">06</span><h3>方法选择</h3><p>根据能力缺口、反馈与边际收益选择训练路径</p></article>
+        </div>
+        <div class="footer"><span>顶部导航可直接跳转到各章节</span><span>02</span></div>
+      </section>
+
+      <section class="slide content-slide" data-title="训练的三个阶段" data-section="stages">
+        <p class="eyebrow">01 · 训练阶段</p>
+        <div><h2>预训练打底，中期训练补能力，后训练调行为</h2><div class="accent"></div></div>
+        <div class="figure"><img src="../../diagrams/posttrain-training-stages.svg" alt="Pretraining、Mid-training 与 Post-Training 三阶段流程" /></div>
+        <div class="bottom-note panel blue-panel">Pretraining 建立通用底座；Mid-training 补领域与上下文能力；Post-Training 调整回答行为</div>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md
+- ../../diagrams/posttrain-training-stages.svg</aside>
+      </section>
+
+      <section class="slide quote-slide" data-title="Post-Training 的任务" data-section="stages">
+        <div>
+          <p class="eyebrow">01 · 训练阶段</p>
+          <div class="accent"></div>
+          <h2>模型偶尔答对，不代表已经学会稳定作答</h2>
+          <blockquote>Post-Training 目标是提高调用能力时的稳定性和可控性。</blockquote>
+        </div>
+        <aside class="side-note panel">
+          <p><strong>数学题例子</strong></p>
+          <p>SFT 教答案格式和基本套路；RL 从模型自己的尝试中强化高回报策略；OPD 在学生生成的错误前缀上读取教师的逐 token 反馈。</p>
+        </aside>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="算法地图" data-section="overview">
+        <p class="eyebrow">02 · 算法总览</p>
+        <div><h2>Post-Training 方法可以按<span class="title-term trajectory">轨迹来源</span>和<span class="title-term feedback">反馈粒度</span>分类</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/posttrain-method-map.svg" alt="Post-Training 方法在轨迹来源和反馈粒度坐标中的位置" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel"><h3 class="blue">On-policy</h3><p>轨迹由当前 student 生成；模型更新后，下一批 rollout 也随之变化。</p></aside>
+            <aside class="callout panel"><h3>Dense vs. Sparse</h3><p>稠密监督逐 token 给信号；稀疏监督主要在整条回答结束后给 reward。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span>RFT 的候选虽然可以由学生生成，但筛选并冻结以后，更新阶段仍是 off-policy。</span><span>05</span></div>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md
+- ../../diagrams/posttrain-method-map.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="方法对比" data-section="overview">
+        <p class="eyebrow">02 · 算法总览</p>
+        <div><h2>Post-Training 方法可以按<span class="title-term trajectory">轨迹来源</span>和<span class="title-term feedback">反馈粒度</span>分类</h2><div class="accent"></div></div>
+        <table class="compare-table" aria-label="Post-Training 方法对比">
+          <thead><tr><th>方法</th><th>训练轨迹</th><th>反馈</th><th>最适合</th><th>主要限制</th></tr></thead>
+          <tbody>
+            <tr><td>SFT</td><td>固定数据</td><td>one-hot token 标签</td><td>cold start、格式与基本套路</td><td>后期边际收益下降</td></tr>
+            <tr><td>RFT</td><td>筛选后冻结</td><td>幸存样本 token 标签</td><td>已有少量可验证成功样本</td><td>数据冻结后不再跟随 student 更新</td></tr>
+            <tr><td>RL / GRPO</td><td>当前 student rollout</td><td>序列 reward / advantage</td><td>搜索尚未被教师提供的策略</td><td>稀疏、高方差、采样贵</td></tr>
+            <tr class="highlight"><td>OPD</td><td>当前 student rollout</td><td>teacher token distribution</td><td>低成本吸收同族强教师</td><td>需要可对齐 token 空间</td></tr>
+          </tbody>
+        </table>
+        <div class="footer"><span>SFT 负责模仿，RL 负责探索；OPD 在 student states 上提供逐 token 的教师信号。</span><span>06</span></div>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="领域专家与能力整合" data-section="cases">
+        <p class="eyebrow">03 · 前沿开放权重模型</p>
+        <div><h2>DeepSeek V4、MiMo 与 GLM‑5.2 采用专家训练和统一整合</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/posttrain-expert-consolidation.svg" alt="Specialist training 与 multi-teacher OPD consolidation" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel"><h3 class="blue">领域专家</h3><p>数学、代码、工具、写作、安全等领域分别采用合适的 SFT、RFT 或 RL。</p></aside>
+            <aside class="callout panel green-panel"><h3 class="green">统一模型</h3><p>当前 student 生成 rollout，多个 specialists 在各自领域提供 token-level teacher signal。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span class="source">来源：<a href="https://arxiv.org/html/2606.19348" target="_blank" rel="noopener noreferrer">DeepSeek‑V4 Technical Report</a>；<a href="https://arxiv.org/abs/2601.02780" target="_blank" rel="noopener noreferrer">MiMo‑V2‑Flash Technical Report</a>；<a href="https://z.ai/blog/glm-5.2" target="_blank" rel="noopener noreferrer">GLM‑5.2 官方博客</a></span><span>07</span></div>
+        <aside class="speaker-notes">[Sources]
+- https://arxiv.org/html/2606.19348
+- https://arxiv.org/abs/2601.02780
+- https://z.ai/blog/glm-5.2
+- ../../diagrams/posttrain-expert-consolidation.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="GLM 5.2 Post-Training Deep Dive" data-section="cases">
+        <p class="eyebrow">03 · 前沿开放权重模型</p>
+        <div><h2>GLM 5.2 Post-Training Deep Dive</h2><div class="accent"></div></div>
+        <div class="figure flush"><img src="../../diagrams/glm52-training-pipeline.svg" alt="GLM-5.2 公开训练 pipeline" /></div>
+        <div class="bottom-note panel blue-panel">Reasoning / agentic coding / general experts → parallel multi-expert OPD → final model</div>
+        <div class="footer"><span class="source">官方数据：parallel OPD 合并十多个 expert models，consolidation 约两天。</span><span>08</span></div>
+        <aside class="speaker-notes">[Sources]
+- https://z.ai/blog/glm-5.2
+- https://arxiv.org/abs/2602.15763
+- ../../diagrams/glm52-training-pipeline.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="两种 Pipeline 路线" data-section="cases">
+        <p class="eyebrow">03 · 前沿开放权重模型</p>
+        <div><h2>两种训练组织方式</h2><div class="accent"></div></div>
+        <div class="pipeline-compare">
+          <article class="pipeline-route panel blue-panel">
+            <p class="models">DeepSeek V4 / MiMo / GLM / Kimi K3</p>
+            <h3>专家训练 → OPD 整合</h3>
+            <p>先训练多个领域或 reasoning-effort experts，再通过 multi-teacher OPD / MOPD 得到统一模型。Kimi K3 明确使用 3 个领域 × 3 档 reasoning effort，共 9 个 RL experts。</p>
+          </article>
+          <article class="pipeline-route panel">
+            <p class="models">Qwen3 flagship</p>
+            <h3>同一模型顺序训练</h3>
+            <p>同一个 checkpoint 依次经过 Long-CoT SFT、reasoning RL、thinking-mode fusion SFT 和 general RL；Qwen3 小模型另外使用 strong-to-weak distillation。</p>
+          </article>
+          <aside class="pipeline-difference panel amber-panel">
+            <h3>区别</h3>
+            <p>第一类先保留多个 expert checkpoints，最后集中整合；第二类直接在同一个 checkpoint 上依次完成各训练阶段。</p>
+          </aside>
+        </div>
+        <div class="footer"><span class="source">Kimi K3 与 DeepSeek V4、MiMo、GLM 属于同一类 specialists → OPD pipeline。</span><span>09</span></div>
+        <aside class="speaker-notes">[Sources]
+- https://arxiv.org/html/2606.19348
+- https://arxiv.org/abs/2601.02780
+- https://z.ai/blog/glm-5.2
+- https://arxiv.org/abs/2505.09388
+- https://arxiv.org/abs/2607.24653</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="SFT" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · SFT</p>
+        <div><h2>SFT 对固定答案做 token-level 监督</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/posttrain-sft-flow.svg" alt="SFT 从 input IDs 到 cross-entropy loss 的训练流程" /></div>
+          <div class="stack two">
+            <aside class="callout tight panel green-panel"><h3 class="green">Pros</h3><p><strong>监督密集，训练稳定</strong><br />每个 completion token 都有标签；无需在线 rollout。</p></aside>
+            <aside class="callout tight panel red-panel"><h3 class="red">Cons</h3><p><strong>依赖固定答案</strong><br />训练只覆盖标准答案，难以纠正学生自己的错误状态。</p></aside>
+          </div>
+        </div>
+        <div class="bottom-note panel math-formula">\[
+          \mathcal{L}_{\mathrm{SFT}}(\theta)
+          = -\mathbb{E}_{(x,y)\sim\mathcal{D}}
+          \left[\sum_{t=1}^{|y|}\log \pi_\theta\!\left(y_t\mid x,y_{&lt;t}\right)\right]
+        \]</div>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md
+- ../../diagrams/posttrain-sft-flow.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="SFT 的边际收益" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · SFT</p>
+        <div><h2>SFT 的收益主要集中在训练早期</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/posttrain-performance-compute.svg" alt="不同 Post-Training 方法的性能和算力概念曲线" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel"><h3 class="blue">训练早期</h3><p>教师样本包含大量新信息；每个 token 都产生梯度，不需要在线 rollout。</p></aside>
+            <aside class="callout panel"><h3>接近数据边界</h3><p>新增 epoch 反复覆盖已有模式；继续扩大固定数据集的边际信息量下降。</p></aside>
+          </div>
+        </div>
+        <div class="footer"><span class="source">概念曲线，不代表所有任务都有固定交点。参考 <a href="https://thinkingmachines.ai/blog/on-policy-distillation/" target="_blank" rel="noopener noreferrer">Thinking Machines：On‑Policy Distillation</a>。</span><span>11</span></div>
+        <aside class="speaker-notes">[Sources]
+- https://thinkingmachines.ai/blog/on-policy-distillation/
+- ../../diagrams/posttrain-performance-compute.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="RFT" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · RFT</p>
+        <div><h2>RFT 只训练通过验证的候选答案</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/posttrain-rft-flow.svg" alt="Rejection-Sampled Fine-Tuning 流程" /></div>
+          <div class="stack two">
+            <aside class="callout tight panel green-panel"><h3 class="green">Verifier 提高数据正确率</h3><p>规则、单元测试、judge 或 reward model 只留下通过验证的候选。</p></aside>
+            <aside class="callout tight panel amber-panel"><h3 class="amber">冻结后仍是 off-policy</h3><p>Verifier 决定留下什么数据；它没有让数据分布持续跟随 student 更新。</p></aside>
+          </div>
+        </div>
+        <div class="bottom-note panel">适用条件：学生已经偶尔成功，而且成功样本可以可靠判定。</div>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md
+- ../../diagrams/posttrain-rft-flow.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="RL 闭环" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · RL / GRPO</p>
+        <div><h2>RL 每轮都用更新后的 student 重新采样</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/posttrain-rl-flow.svg" alt="RL 和 GRPO 的 on-policy rollout 与更新闭环" /></div>
+          <div class="stack two">
+            <aside class="callout tight panel green-panel"><h3 class="green">Pros</h3><p><strong>可以探索新策略</strong><br />学生从自己的 rollout 中学习，偶然发现的高回报策略会进入后续训练。</p></aside>
+            <aside class="callout tight panel red-panel"><h3 class="red">Cons</h3><p><strong>反馈稀疏，训练昂贵</strong><br />结果奖励难以定位具体 token，在线 rollout 也消耗大量算力。</p></aside>
+          </div>
+        </div>
+        <div class="bottom-note panel">student rollout → verifier → advantage → policy update → new rollout</div>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md
+- ../../diagrams/posttrain-rl-flow.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="RL 的直觉" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · RL / GRPO</p>
+        <div><h2>RL 用序列奖励更新整条 rollout 中的 token</h2><div class="accent"></div></div>
+        <div class="figure"><img src="../../diagrams/posttrain-policy-gradient-intuition.svg" alt="组内 baseline 与逐 token 策略梯度直觉" /></div>
+        <div class="bottom-note panel blue-panel">高于组内 baseline 的 rollout 得到正 advantage；低于 baseline 的 rollout 得到负 advantage</div>
+        <div class="footer"><span class="source">GRPO 结构参考 DeepSeekMath；结果奖励无法精确指出是哪一个 token 导致成败。</span><span>14</span></div>
+        <aside class="speaker-notes">[Sources]
+- https://arxiv.org/abs/2402.03300
+- ../../diagrams/posttrain-policy-gradient-intuition.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="Tipping Point" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · SFT → RL</p>
+        <div><h2>从 SFT 切到 RL，要看单位算力的边际收益</h2><div class="accent"></div></div>
+        <div class="choice-grid">
+          <article class="choice panel blue-panel"><span class="num">01</span><h3>SFT 边际增益</h3><p>继续增加高质量固定数据时，独立评测还能获得多少提升。</p></article>
+          <article class="choice panel"><span class="num">02</span><h3>Rollout 正样本比例</h3><p>学生生成中是否已经出现可学习的成功样本，以及结果差异是否足够明显。</p></article>
+          <article class="choice panel"><span class="num">03</span><h3>Verifier 可靠性</h3><p>奖励需要识别真正的好策略，并避免被 reward hacking 利用。</p></article>
+        </div>
+        <div class="bottom-note panel math-formula">早期常见 \(\eta_{\mathrm{SFT}} &gt; \eta_{\mathrm{RL}}\)；逼近固定数据边界后，可能反转为 \(\eta_{\mathrm{RL}} &gt; \eta_{\mathrm{SFT}}\)</div>
+        <aside class="speaker-notes">[Sources]
+- https://thinkingmachines.ai/blog/on-policy-distillation/
+- ../../02-大模型基础科普-Post-Training.md</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="OPD" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · OPD</p>
+        <div><h2>OPD 用教师分布纠正 student 自己的 rollout</h2><div class="accent"></div></div>
+        <div class="body-grid wide">
+          <div class="figure"><img src="../../diagrams/posttrain-opd-flow.svg" alt="On-Policy Distillation 的 student rollout 与 teacher logits 流程" /></div>
+          <div class="stack two">
+            <aside class="callout panel blue-panel"><h3 class="blue">Student states</h3><p>轨迹来自当前 student，因此能覆盖学生自己的错误前缀。</p></aside>
+            <aside class="callout tight panel green-panel"><h3 class="green">Teacher distribution</h3><p>Teacher 在每个 rollout 位置给 next-token distribution，而非只给终点 reward。</p></aside>
+          </div>
+        </div>
+        <div class="bottom-note panel math-formula">最小化 \(D_{\mathrm{KL}}\!\left(\pi_{\mathrm{student}}\,\middle\|\,\pi_{\mathrm{teacher}}\right)\)，但 states 由 student rollout 决定</div>
+        <aside class="speaker-notes">[Sources]
+- https://thinkingmachines.ai/blog/on-policy-distillation/
+- https://arxiv.org/abs/2306.13649
+- ../../diagrams/posttrain-opd-flow.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="OPD 与 SFT" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · OPD</p>
+        <div><h2>SFT 用教师前缀，OPD 用学生前缀</h2><div class="accent"></div></div>
+        <div class="body-grid equal">
+          <aside class="callout panel">
+            <h3>SFT：teacher forcing</h3>
+            <p><strong>训练：</strong>A → B → C</p>
+            <p><strong>推理：</strong>A → B′ → ?</p>
+            <p class="muted">学生一旦生成 B′，后续 prefix 可能从未在固定数据中出现。</p>
+          </aside>
+          <aside class="callout panel blue-panel">
+            <h3 class="blue">OPD：student states</h3>
+            <p><strong>采样：</strong>A → B′</p>
+            <p><strong>教师：</strong>在 A → B′ 上给 next-token 分布</p>
+            <p class="muted">训练直接覆盖推理时实际访问到的状态。</p>
+          </aside>
+        </div>
+        <div class="bottom-note panel">DAGGER 采用相同思路：在学习者实际到达的状态上继续获得专家反馈。</div>
+        <aside class="speaker-notes">[Sources]
+- https://arxiv.org/abs/1011.0686
+- https://arxiv.org/abs/2306.13649
+- ../../02-大模型基础科普-Post-Training.md</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="OPD 的前提" data-section="algorithms">
+        <p class="eyebrow">04 · 算法详情 · OPD</p>
+        <div><h2>逐 Token OPD 可用的前提条件</h2><div class="accent"></div></div>
+        <div class="opd-prereq">
+          <div class="opd-prereq-lead">
+            <p class="statement">Token-level OPD 要求 teacher 与 student 的输出可以逐位置比较，并且 teacher 在 student rollout states 上提供有效监督。</p>
+          </div>
+          <div class="opd-prereq-columns">
+            <section class="opd-prereq-group">
+              <h3>接口与位置对齐</h3>
+              <ul class="opd-prereq-list">
+                <li><strong>共享 token space：</strong>相同 tokenizer / vocabulary，才能直接比较完整分布。</li>
+                <li><strong>读取同一条轨迹：</strong>师生在相同 prompt + student rollout、相同位置计算 log-prob。</li>
+              </ul>
+            </section>
+            <section class="opd-prereq-group">
+              <h3>监督信号有效</h3>
+              <ul class="opd-prereq-list">
+                <li><strong>错误 state 上仍有意义：</strong>student 走偏后，teacher 仍能给出校准良好的纠正。</li>
+                <li><strong>分布距离可控：</strong>保持支持集重叠，并监控 KL tails、clipping 与 policy lag。</li>
+              </ul>
+            </section>
+          </div>
+        </div>
+        <div class="footer"><span>跨 tokenizer 仍可做序列级或对齐式蒸馏，但不再是朴素逐 token OPD。</span><span>18</span></div>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md
+- https://thinkingmachines.ai/blog/on-policy-distillation/</aside>
+      </section>
+
+      <section class="slide full-figure-slide" data-title="Post-Training 的分布视角" data-section="distributions">
+        <div class="figure">
+          <img src="../../diagrams/posttrain-distributional-view.svg" alt="分布视角下，SFT 追逐固定数据分布，RL 在当前策略附近强化高奖励行为，OPD 在 student states 上接受 teacher 的逐 token 定向" />
+        </div>
+        <aside class="speaker-notes">[Sources]
+- article.md（“SFT、RL 与 OPD 的 Distribution View”）
+- ../../diagrams/posttrain-distributional-view.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="KL Divergence" data-section="distributions">
+        <p class="eyebrow">05 · 分布和梯度 · KL</p>
+        <div><h2>KL 方向决定哪些 token 的概率差异更影响梯度</h2><div class="accent"></div></div>
+        <div class="body-grid equal">
+          <aside class="callout panel blue-panel formula-card">
+            <h3 class="blue">定义</h3>
+            <div class="equation math-formula" aria-label="KL divergence 定义">\[
+              D_{\mathrm{KL}}\!\left(P_T\middle\|P_S\right)
+              = \sum_{v\in\mathcal V} P_T(v)
+              \log\frac{P_T(v)}{P_S(v)}
+            \]</div>
+            <p class="detail">\(P_T\) 是目标分布，\(P_S\) 是需要更新的模型分布。</p>
+          </aside>
+          <div class="stack two">
+            <aside class="callout panel">
+              <h3>KL 有方向</h3>
+              <p>\(D_{\mathrm{KL}}(P_T\|P_S)\) 通常不等于 \(D_{\mathrm{KL}}(P_S\|P_T)\)，因此不是普通的几何距离。</p>
+            </aside>
+            <aside class="callout panel amber-panel">
+              <h3 class="amber">与 Cross-Entropy 的关系</h3>
+              <p>\(P_T\) 固定时，最小化 \(H(P_T,P_S)\) 与最小化 \(D_{\mathrm{KL}}(P_T\|P_S)\) 对模型产生相同梯度。</p>
+            </aside>
+          </div>
+        </div>
+        <div class="footer"><span>\(D_{\mathrm{KL}}\ge 0\)；两个分布一致时等于 0。</span><span>20</span></div>
+        <aside class="speaker-notes">[Sources]
+- article.md（“KL Divergence”与“Forward KL 与 Reverse KL”）</aside>
+      </section>
+
+      <section class="slide full-figure-slide" data-title="Forward KL 与 Reverse KL" data-section="distributions">
+        <div class="figure">
+          <img src="../../diagrams/posttrain-kl-forward-reverse.svg" alt="KL divergence 的定义，以及 forward KL 与 reverse KL 在 student 表达能力受限时分别呈现的 mode-covering 和 mode-seeking 更新" />
+        </div>
+        <aside class="speaker-notes">[Sources]
+- article.md（“Forward KL 与 Reverse KL”）
+- ../../diagrams/posttrain-kl-forward-reverse.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="训练分布与局部目标" data-section="distributions">
+        <p class="eyebrow">05 · 分布和梯度 · OBJECTIVE</p>
+        <div><h2>State 来源决定在哪里训练，局部目标决定概率往哪里移动</h2><div class="accent"></div></div>
+        <table class="compare-table kl-compare-table" aria-label="不同 Post-Training 算法的训练分布与局部目标">
+          <thead><tr><th>方法</th><th>State 来源</th><th>主要 Objective</th><th>概率质量的移动方向</th></tr></thead>
+          <tbody>
+            <tr><td>SFT</td><td>固定 reference prefixes</td><td>Cross-entropy / Forward KL</td><td>向数据中的 one-hot token 移动</td></tr>
+            <tr><td>RFT</td><td>筛选后冻结的成功轨迹</td><td>Cross-entropy / Forward KL</td><td>向 verifier 保留的 token 移动</td></tr>
+            <tr><td>RL / GRPO</td><td>当前 student rollout</td><td>Expected reward</td><td>提高高 advantage 行为；KL 通常只作约束</td></tr>
+            <tr class="highlight"><td>OPD</td><td>当前 student rollout</td><td>Token-level KL / log-ratio</td><td>向同一前缀上的 teacher distribution 移动</td></tr>
+          </tbody>
+        </table>
+        <div class="footer"><span>On-policy 只规定 states 来自当前策略，不规定反馈必须来自 reward 还是 teacher。</span><span>22</span></div>
+        <aside class="speaker-notes">[Sources]
+- article.md（“State Visitation Distribution 与 Next-Token Distribution”与“Cross-Entropy、KL 与 Reward Objective”）</aside>
+      </section>
+
+      <section class="slide full-figure-slide" data-title="Post-Training 的梯度形态" data-section="distributions">
+        <div class="figure">
+          <img src="../../diagrams/posttrain-gradient-shapes.svg" alt="SFT、RL、同族 OPD 与远距离 teacher OPD 的梯度形态，包括信号密度、方向相消与重尾集中" />
+        </div>
+        <aside class="speaker-notes">[Sources]
+- article.md（“Gradient Geometry”）
+- ../../diagrams/posttrain-gradient-shapes.svg</aside>
+      </section>
+
+      <section class="slide content-slide" data-title="算法选择" data-section="selection">
+        <p class="eyebrow">06 · 方法选择</p>
+        <div><h2>算法选择取决于能力缺口、学生状态和可用反馈</h2><div class="accent"></div></div>
+        <div class="choice-grid">
+          <article class="choice panel">
+            <span class="num">01</span><h3>能力缺口与行为缺口</h3>
+            <p>给 demonstration、hint、工具和多次采样后仍几乎不会，通常需要回到 pretraining / mid-training。</p>
+          </article>
+          <article class="choice panel blue-panel">
+            <span class="num">02</span><h3>目标行为的初始概率</h3>
+            <p>目标格式或步骤几乎从不出现时需要 SFT cold start；已经偶尔成功且可筛选时可以 RFT。</p>
+          </article>
+          <article class="choice panel">
+            <span class="num">03</span><h3>可用反馈</h3>
+            <p>可靠 verifier 对应 RL；可逐 token 对齐的外部教师对应 OPD；其他教师可通过 SFT / RFT 迁移完整序列。</p>
+          </article>
+        </div>
+        <div class="bottom-note panel">能力补足 → SFT cold start → RFT / OPD 搬运已有策略 → RL 搜索新策略</div>
+        <aside class="speaker-notes">[Sources]
+- ../../02-大模型基础科普-Post-Training.md</aside>
+      </section>
+
+    </div>
+  </main>
+
+  <nav class="controls" aria-label="幻灯片导航">
+    <button id="prev" type="button" aria-label="上一页">←</button>
+    <span class="counter" id="counter">1 / 24</span>
+    <button id="next" type="button" aria-label="下一页">→</button>
+  </nav>
+  <div class="hint">← → / Space 翻页 · F 全屏 · Home / End 跳转</div>
+  <div class="progress" id="progress"></div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progress');
+    const sectionNav = document.getElementById('sectionNav');
+    const sectionButtons = [...sectionNav.querySelectorAll('button')];
+    let index = 0;
+
+    function show(nextIndex, updateHash = true) {
+      index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+      slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+      const currentSection = slides[index].dataset.section;
+      sectionNav.classList.toggle('hidden', index === 0 || slides[index].dataset.hideNav === 'true');
+      sectionButtons.forEach((button) => button.classList.toggle('active', button.dataset.section === currentSection));
+      counter.textContent = `${index + 1} / ${slides.length}`;
+      progress.style.width = `${((index + 1) / slides.length) * 100}%`;
+      document.title = `${index + 1}/${slides.length} · ${slides[index].dataset.title}｜Post-Training`;
+      if (updateHash) history.replaceState(null, '', `#${index + 1}`);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    document.getElementById('prev').addEventListener('click', () => show(index - 1));
+    document.getElementById('next').addEventListener('click', () => show(index + 1));
+    sectionButtons.forEach((button) => button.addEventListener('click', () => show(Number(button.dataset.jump))));
+
+    document.addEventListener('keydown', (event) => {
+      if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(event.key)) {
+        event.preventDefault(); show(index + 1);
+      } else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(event.key)) {
+        event.preventDefault(); show(index - 1);
+      } else if (event.key === 'Home') {
+        event.preventDefault(); show(0);
+      } else if (event.key === 'End') {
+        event.preventDefault(); show(slides.length - 1);
+      } else if (event.key.toLowerCase() === 'f') {
+        event.preventDefault(); toggleFullscreen();
+      }
+    });
+
+    let touchStartX = null;
+    document.addEventListener('touchstart', (event) => { touchStartX = event.changedTouches[0].screenX; }, { passive: true });
+    document.addEventListener('touchend', (event) => {
+      if (touchStartX == null) return;
+      const delta = event.changedTouches[0].screenX - touchStartX;
+      if (Math.abs(delta) > 50) show(index + (delta < 0 ? 1 : -1));
+      touchStartX = null;
+    }, { passive: true });
+
+    window.addEventListener('hashchange', () => {
+      const requested = Number.parseInt(location.hash.slice(1), 10);
+      if (Number.isFinite(requested) && requested - 1 !== index) show(requested - 1, false);
+    });
+
+    const initial = Number.parseInt(location.hash.slice(1), 10);
+    show(Number.isFinite(initial) ? initial - 1 : 0, false);
+  </script>
+</body>
+</html>

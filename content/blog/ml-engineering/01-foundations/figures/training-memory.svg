@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="980" viewBox="0 0 1500 980" role="img" aria-labelledby="title desc">
+  <title id="title">训练显存组成与一次迭代中的生命周期</title>
+  <desc id="desc">训练显存由模型状态、为反向传播保存的激活、算子与通信临时量、框架缓存构成。参数和优化器状态在训练全程保留；激活在前向过程中累积，在反向过程中逐层释放；梯度在反向过程中产生，参数更新后清空。</desc>
+  <defs>
+    <style>
+      :root{--bg:#fff;--fg:#172033;--muted:#526071;--line:#64748b;--arrow:#2563eb;--param:#ede9fe;--grad:#fee2e2;--optim:#fef3c7;--act:#dcfce7;--temp:#dbeafe;--runtime:#f1f5f9;--forward:#2563eb;--back:#dc2626}
+      @media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--muted:#cbd5e1;--line:#94a3b8;--arrow:#60a5fa;--param:#4c1d95;--grad:#7f1d1d;--optim:#713f12;--act:#14532d;--temp:#172554;--runtime:#1f2937;--forward:#60a5fa;--back:#f87171}}
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;fill:var(--fg)}
+      .h{font-size:23px;font-weight:600}.m{font-size:18px;font-weight:600}.s{font-size:15px;fill:var(--muted)}.xs{font-size:13px;fill:var(--muted)}
+      .box{stroke:var(--line);stroke-width:2}.grid{stroke:var(--line);stroke-width:1}
+      .arrow{stroke:var(--arrow);stroke-width:2.6;fill:none;marker-end:url(#fa)}
+      .axis{stroke:var(--line);stroke-width:2}.tick{stroke:var(--line);stroke-width:1.5}
+      .forward{fill:var(--forward);opacity:.24;stroke:var(--forward);stroke-width:2}
+      .back{fill:var(--back);opacity:.24;stroke:var(--back);stroke-width:2}
+      .persist{stroke:var(--line);stroke-width:2}
+    </style>
+    <marker id="fa" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="var(--arrow)"/></marker>
+  </defs>
+
+  <rect width="1500" height="980" fill="var(--bg)"/>
+  <text x="30" y="42" class="h">训练时，显存里保存什么？</text>
+
+  <!-- HBM -->
+  <g transform="translate(30 70)">
+    <rect class="box" width="1440" height="430" rx="14" fill="none"/>
+    <text x="24" y="35" class="h">GPU 显存（HBM）</text>
+    <text x="1415" y="35" text-anchor="end" class="s">示意大小不代表真实占比</text>
+
+    <!-- Model states group -->
+    <g transform="translate(25 58)">
+      <rect class="box" width="875" height="220" rx="12" fill="none"/>
+      <text x="20" y="31" class="m">模型状态：主要随参数量 P 增长</text>
+
+      <g transform="translate(20 48)">
+        <rect class="box" width="250" height="145" rx="9" fill="var(--param)"/>
+        <text x="125" y="28" text-anchor="middle" class="m">参数 W</text>
+        <text x="125" y="51" text-anchor="middle" class="s">低精度参数 + 可选 FP32 主参数</text>
+        <rect x="45" y="69" width="160" height="44" fill="none" class="grid"/>
+        <path class="grid" d="M65 69V113M85 69V113M105 69V113M125 69V113M145 69V113M165 69V113M185 69V113M45 91H205"/>
+        <text x="125" y="134" text-anchor="middle" class="xs">训练全程保留并反复更新</text>
+      </g>
+
+      <g transform="translate(290 48)">
+        <rect class="box" width="235" height="145" rx="9" fill="var(--grad)"/>
+        <text x="117" y="28" text-anchor="middle" class="m">参数梯度 G<tspan baseline-shift="sub" font-size="13">W</tspan></text>
+        <text x="117" y="51" text-anchor="middle" class="s">通常与参数形状相同</text>
+        <rect x="38" y="69" width="160" height="44" fill="none" class="grid"/>
+        <path class="grid" d="M58 69V113M78 69V113M98 69V113M118 69V113M138 69V113M158 69V113M178 69V113M38 91H198"/>
+        <text x="117" y="134" text-anchor="middle" class="xs">反向产生，更新后清空</text>
+      </g>
+
+      <g transform="translate(545 48)">
+        <rect class="box" width="310" height="145" rx="9" fill="var(--optim)"/>
+        <text x="155" y="28" text-anchor="middle" class="m">优化器状态</text>
+        <text x="155" y="51" text-anchor="middle" class="s">Adam 一阶矩 m + 二阶矩 v</text>
+        <rect x="38" y="69" width="105" height="44" fill="none" class="grid"/>
+        <path class="grid" d="M59 69V113M80 69V113M101 69V113M122 69V113M38 91H143"/>
+        <rect x="167" y="69" width="105" height="44" fill="none" class="grid"/>
+        <path class="grid" d="M188 69V113M209 69V113M230 69V113M251 69V113M167 91H272"/>
+        <text x="90" y="89" text-anchor="middle" class="xs">m</text>
+        <text x="219" y="89" text-anchor="middle" class="xs">v</text>
+        <text x="155" y="134" text-anchor="middle" class="xs">训练全程保留</text>
+      </g>
+    </g>
+
+    <!-- Activations -->
+    <g transform="translate(925 58)">
+      <rect class="box" width="490" height="220" rx="12" fill="var(--act)"/>
+      <text x="245" y="31" text-anchor="middle" class="m">为反向传播保存的激活</text>
+      <text x="245" y="56" text-anchor="middle" class="s">A₁、A₂、…、A<tspan baseline-shift="sub" font-size="12">L</tspan></text>
+
+      <rect x="45" y="78" width="340" height="28" fill="none" class="grid"/>
+      <path class="grid" d="M79 78V106M113 78V106M147 78V106M181 78V106M215 78V106M249 78V106M283 78V106M317 78V106M351 78V106"/>
+      <rect x="65" y="114" width="340" height="28" fill="none" class="grid"/>
+      <path class="grid" d="M99 114V142M133 114V142M167 114V142M201 114V142M235 114V142M269 114V142M303 114V142M337 114V142M371 114V142"/>
+      <rect x="85" y="150" width="340" height="28" fill="none" class="grid"/>
+      <path class="grid" d="M119 150V178M153 150V178M187 150V178M221 150V178M255 150V178M289 150V178M323 150V178M357 150V178M391 150V178"/>
+
+      <path class="arrow" d="M395 92H448"/>
+      <text x="420" y="77" text-anchor="middle" class="xs">前向累积</text>
+      <text x="245" y="204" text-anchor="middle" class="xs">对应层反向完成后即可复用；重计算可减少保存量</text>
+    </g>
+
+    <!-- Temporary -->
+    <g transform="translate(25 300)">
+      <rect class="box" width="1390" height="95" rx="12" fill="var(--runtime)"/>
+      <text x="20" y="30" class="m">临时量与框架预留</text>
+
+      <g transform="translate(250 18)">
+        <rect class="box" width="245" height="58" rx="8" fill="var(--temp)"/>
+        <text x="122" y="25" text-anchor="middle" class="m">算子工作区</text>
+        <text x="122" y="47" text-anchor="middle" class="xs">GEMM / Attention workspace</text>
+      </g>
+      <g transform="translate(525 18)">
+        <rect class="box" width="245" height="58" rx="8" fill="var(--temp)"/>
+        <text x="122" y="25" text-anchor="middle" class="m">通信 Buffer</text>
+        <text x="122" y="47" text-anchor="middle" class="xs">多卡训练时使用</text>
+      </g>
+      <g transform="translate(800 18)">
+        <rect class="box" width="310" height="58" rx="8" fill="var(--runtime)"/>
+        <text x="155" y="25" text-anchor="middle" class="m">CUDA context / 分配器缓存</text>
+        <text x="155" y="47" text-anchor="middle" class="xs">释放后也可能继续预留以便复用</text>
+      </g>
+      <text x="1360" y="58" text-anchor="end" class="xs">大小取决于实现</text>
+    </g>
+  </g>
+
+  <!-- Timeline -->
+  <text x="30" y="548" class="h">一次训练迭代中，它们何时存在？</text>
+
+  <g transform="translate(230 575)">
+    <line x1="0" y1="0" x2="1200" y2="0" class="axis"/>
+    <line x1="0" y1="-7" x2="0" y2="340" class="tick"/>
+    <line x1="360" y1="-7" x2="360" y2="340" class="tick"/>
+    <line x1="760" y1="-7" x2="760" y2="340" class="tick"/>
+    <line x1="1010" y1="-7" x2="1010" y2="340" class="tick"/>
+    <line x1="1200" y1="-7" x2="1200" y2="340" class="tick"/>
+    <text x="180" y="-12" text-anchor="middle" class="m">前向</text>
+    <text x="560" y="-12" text-anchor="middle" class="m">反向</text>
+    <text x="885" y="-12" text-anchor="middle" class="m">优化器更新</text>
+    <text x="1105" y="-12" text-anchor="middle" class="m">清空梯度</text>
+
+    <!-- Persistent lanes -->
+    <text x="-28" y="50" text-anchor="end" class="m">参数 W</text>
+    <rect x="0" y="25" width="1200" height="38" rx="7" fill="var(--param)" class="persist"/>
+    <text x="600" y="50" text-anchor="middle" class="s">全程保留；优化器步骤修改参数值</text>
+
+    <text x="-28" y="104" text-anchor="end" class="m">优化器 m、v</text>
+    <rect x="0" y="79" width="1200" height="38" rx="7" fill="var(--optim)" class="persist"/>
+    <text x="600" y="104" text-anchor="middle" class="s">全程保留；优化器步骤更新状态</text>
+
+    <!-- Activation wedge -->
+    <text x="-28" y="177" text-anchor="end" class="m">激活</text>
+    <path class="forward" d="M0 190L360 137L360 190Z"/>
+    <path class="back" d="M360 137L760 190L360 190Z"/>
+    <text x="180" y="172" text-anchor="middle" class="xs">逐层累积</text>
+    <text x="555" y="172" text-anchor="middle" class="xs">逐层释放</text>
+
+    <!-- Gradient wedge and hold -->
+    <text x="-28" y="250" text-anchor="end" class="m">梯度</text>
+    <path class="back" d="M360 263L760 210L760 263Z"/>
+    <rect x="760" y="210" width="250" height="53" fill="var(--grad)" class="persist"/>
+    <text x="560" y="244" text-anchor="middle" class="xs">反向逐层产生</text>
+    <text x="885" y="242" text-anchor="middle" class="xs">供参数更新使用</text>
+    <path class="arrow" d="M1010 236H1160"/>
+    <text x="1090" y="220" text-anchor="middle" class="xs">清空 / 复用</text>
+
+    <!-- Temporary pulses -->
+    <text x="-28" y="316" text-anchor="end" class="m">临时量</text>
+    <rect x="35" y="289" width="280" height="40" rx="7" fill="var(--temp)" class="persist"/>
+    <rect x="395" y="289" width="320" height="40" rx="7" fill="var(--temp)" class="persist"/>
+    <rect x="795" y="289" width="180" height="40" rx="7" fill="var(--temp)" class="persist"/>
+    <text x="175" y="315" text-anchor="middle" class="xs">前向算子工作区</text>
+    <text x="555" y="315" text-anchor="middle" class="xs">反向算子 / 通信 Buffer</text>
+    <text x="885" y="315" text-anchor="middle" class="xs">优化器临时量</text>
+  </g>
+
+  <g transform="translate(290 925)">
+    <rect class="box" width="920" height="32" rx="8" fill="var(--runtime)"/>
+    <text x="460" y="22" text-anchor="middle" class="s">PyTorch autocast 常见约 P × 16 bytes；Megatron FP16 非分布式优化器为 P × 20 bytes</text>
+  </g>
+</svg>

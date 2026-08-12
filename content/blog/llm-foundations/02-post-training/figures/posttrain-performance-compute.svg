@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Post-training 方法的性能与算力关系</title>
+  <desc id="desc">SFT 和拒绝采样 SFT 较早进入边际收益递减区；同族教师的 on-policy distillation 接近教师水平；强化学习起步较慢，但上限由验证器而非教师决定。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 z" fill="#334155"/>
+    </marker>
+    <style>
+      .bg{fill:#fbfaf6}.panel{fill:#fff;stroke:#d7d3c8;stroke-width:2}
+      .axis{stroke:#334155;stroke-width:3;fill:none;marker-end:url(#arrow)}
+      .grid{stroke:#d9d6ce;stroke-width:1.5;stroke-dasharray:6 8}
+      .label{font:24px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#1f2937}
+      .small{font:19px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#64748b}
+      .title{font:700 34px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#111827}
+      .method{font:700 23px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif}
+      .note{font:21px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#334155}
+      .sft{stroke:#2f6f62}.rft{stroke:#b7791f}.opd{stroke:#111827}.rl{stroke:#a33b2f}
+      .curve{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="720"/>
+  <rect class="panel" x="28" y="28" width="1144" height="664" rx="20"/>
+  <text class="title" x="76" y="86">Post-training：性能随算力增长的概念图</text>
+
+  <path class="axis" d="M130 590 H1080"/>
+  <path class="axis" d="M130 590 V138"/>
+  <text class="label" x="1000" y="630">训练算力</text>
+  <text class="label" x="52" y="154">性能</text>
+
+  <path class="grid" d="M130 300 H1080"/>
+  <text class="small" x="930" y="286">教师性能参考线</text>
+
+  <path class="curve sft" d="M135 580 C250 510 350 435 470 390 C590 345 765 360 1060 348"/>
+  <path class="curve rft" stroke-dasharray="11 9" d="M135 580 C255 490 365 390 500 340 C640 310 820 330 1060 326"/>
+  <path class="curve opd" d="M135 580 C300 570 425 548 520 500 C620 445 690 354 760 318 C865 284 965 298 1060 296"/>
+  <path class="curve rl" d="M135 584 C330 580 505 548 600 490 C730 395 835 275 930 220 C990 184 1030 170 1060 166"/>
+
+  <text class="method" x="860" y="376" fill="#2f6f62">SFT</text>
+  <text class="method" x="825" y="340" fill="#b7791f">SFT-RS / RFT</text>
+  <text class="method" x="790" y="280" fill="#111827">OPD（同族教师）</text>
+  <text class="method" x="900" y="205" fill="#a33b2f">RL</text>
+
+  <g transform="translate(165 158)">
+    <rect x="0" y="0" width="300" height="174" rx="14" fill="#ffffff" fill-opacity="0.94" stroke="#d7d3c8" stroke-width="2"/>
+    <text class="note" x="18" y="32">曲线图例</text>
+    <line x1="20" y1="60" x2="82" y2="60" class="curve sft"/>
+    <text class="small" x="98" y="67">SFT</text>
+    <line x1="20" y1="92" x2="82" y2="92" class="curve rft" stroke-dasharray="11 9"/>
+    <text class="small" x="98" y="99">SFT-RS / RFT</text>
+    <line x1="20" y1="124" x2="82" y2="124" class="curve opd"/>
+    <text class="small" x="98" y="131">OPD</text>
+    <line x1="20" y1="156" x2="82" y2="156" class="curve rl"/>
+    <text class="small" x="98" y="163" fill="#a33b2f">RL</text>
+  </g>
+
+  <line x1="570" y1="468" x2="570" y2="586" stroke="#7c3aed" stroke-width="3" stroke-dasharray="7 7"/>
+  <circle cx="570" cy="468" r="7" fill="#7c3aed"/>
+  <text class="note" x="420" y="646">经验上的 tipping point：边际 SFT 收益开始低于 on-policy learning</text>
+
+  <g transform="translate(730 430)">
+    <rect x="0" y="0" width="365" height="112" rx="14" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2"/>
+    <text class="note" x="20" y="36">固定数据：便宜、快，后期收益很小</text>
+    <text class="note" x="20" y="70">OPD：快速逼近教师</text>
+    <text class="note" x="20" y="102">RL：慢，但可超过教师</text>
+  </g>
+</svg>

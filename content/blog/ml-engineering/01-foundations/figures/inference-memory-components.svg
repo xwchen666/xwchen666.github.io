@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="760" viewBox="0 0 1500 760" role="img" aria-labelledby="title desc">
+  <title id="title">推理时的显存组成与生命周期</title>
+  <desc id="desc">推理显存主要保存持续存在的模型权重、随 batch 和上下文增长的 KV Cache、当前步骤短暂使用的激活和 logits、算子工作区以及推理框架预留空间。推理不保存参数梯度、优化器状态和用于反向传播的全部激活。</desc>
+  <defs>
+    <style>
+      :root{--bg:#fff;--fg:#172033;--muted:#526071;--line:#64748b;--arrow:#2563eb;--weight:#ede9fe;--kv:#fef3c7;--temp:#dcfce7;--workspace:#dbeafe;--runtime:#f1f5f9;--absent:#fee2e2;--grow:#dc2626}
+      @media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--muted:#cbd5e1;--line:#94a3b8;--arrow:#60a5fa;--weight:#4c1d95;--kv:#713f12;--temp:#14532d;--workspace:#172554;--runtime:#1f2937;--absent:#7f1d1d;--grow:#f87171}}
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;fill:var(--fg)}
+      .h{font-size:23px;font-weight:600}.m{font-size:18px;font-weight:600}.s{font-size:15px;fill:var(--muted)}.xs{font-size:13px;fill:var(--muted)}
+      .box{stroke:var(--line);stroke-width:2}.grid{stroke:var(--line);stroke-width:1}
+      .arrow{stroke:var(--arrow);stroke-width:2.6;fill:none;marker-end:url(#fa)}
+      .grow{stroke:var(--grow);stroke-width:2.6;fill:none;marker-end:url(#ga)}
+      .dash{stroke:var(--line);stroke-width:2;stroke-dasharray:7 6;fill:none}
+      .cross{stroke:var(--grow);stroke-width:3}
+    </style>
+    <marker id="fa" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="var(--arrow)"/></marker>
+    <marker id="ga" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="var(--grow)"/></marker>
+  </defs>
+
+  <rect width="1500" height="760" fill="var(--bg)"/>
+  <text x="30" y="42" class="h">推理时，显存里保存什么？</text>
+
+  <!-- VRAM contents -->
+  <g transform="translate(30 70)">
+    <rect class="box" width="990" height="430" rx="14" fill="none"/>
+    <text x="24" y="35" class="h">GPU 显存（HBM）</text>
+    <text x="965" y="35" text-anchor="end" class="s">示意大小不代表真实占比</text>
+
+    <!-- Weights -->
+    <g transform="translate(30 60)">
+      <rect class="box" width="365" height="155" rx="10" fill="var(--weight)"/>
+      <text x="182" y="29" text-anchor="middle" class="m">模型权重</text>
+      <text x="182" y="53" text-anchor="middle" class="s">Weights · P × 每参数字节数</text>
+      <rect x="44" y="73" width="276" height="54" fill="none" class="grid"/>
+      <path class="grid" d="M67 73V127M90 73V127M113 73V127M136 73V127M159 73V127M182 73V127M205 73V127M228 73V127M251 73V127M274 73V127M297 73V127M44 91H320M44 109H320"/>
+      <text x="182" y="147" text-anchor="middle" class="xs">模型加载后持续保留</text>
+    </g>
+
+    <!-- KV Cache -->
+    <g transform="translate(425 60)">
+      <rect class="box" width="535" height="155" rx="10" fill="var(--kv)"/>
+      <text x="267" y="29" text-anchor="middle" class="m">KV Cache</text>
+      <text x="267" y="53" text-anchor="middle" class="s">每层、每个已处理 token 的 Key 和 Value</text>
+      <rect x="35" y="75" width="330" height="52" fill="none" class="grid"/>
+      <path class="grid" d="M57 75V127M79 75V127M101 75V127M123 75V127M145 75V127M167 75V127M189 75V127M211 75V127M233 75V127M255 75V127M277 75V127M299 75V127M321 75V127M343 75V127M35 92H365M35 109H365"/>
+      <path class="grow" d="M375 101H475"/>
+      <text x="425" y="82" text-anchor="middle" class="xs">继续生成</text>
+      <text x="267" y="147" text-anchor="middle" class="xs">随 batch × 已缓存 token 数线性增长</text>
+    </g>
+
+    <!-- Temporary groups -->
+    <g transform="translate(30 245)">
+      <rect class="box" width="255" height="130" rx="10" fill="var(--temp)"/>
+      <text x="127" y="29" text-anchor="middle" class="m">当前层激活</text>
+      <text x="127" y="55" text-anchor="middle" class="s">Hidden states</text>
+      <rect x="58" y="72" width="138" height="28" fill="none" class="grid"/>
+      <path class="grid" d="M81 72V100M104 72V100M127 72V100M150 72V100M173 72V100"/>
+      <text x="127" y="119" text-anchor="middle" class="xs">逐层复用，不为 BP 全部保留</text>
+    </g>
+
+    <g transform="translate(305 245)">
+      <rect class="box" width="185" height="130" rx="10" fill="var(--temp)"/>
+      <text x="92" y="29" text-anchor="middle" class="m">Logits / 采样</text>
+      <text x="92" y="58" text-anchor="middle" class="s">输出概率与采样缓冲</text>
+      <text x="92" y="91" text-anchor="middle" class="s">当前步骤短暂存在</text>
+      <text x="92" y="116" text-anchor="middle" class="xs">生成 token 后即可复用</text>
+    </g>
+
+    <g transform="translate(510 245)">
+      <rect class="box" width="210" height="130" rx="10" fill="var(--workspace)"/>
+      <text x="105" y="29" text-anchor="middle" class="m">算子工作区</text>
+      <text x="105" y="58" text-anchor="middle" class="s">GEMM / Attention</text>
+      <text x="105" y="84" text-anchor="middle" class="s">临时 workspace</text>
+      <text x="105" y="116" text-anchor="middle" class="xs">大小取决于 kernel 实现</text>
+    </g>
+
+    <g transform="translate(740 245)">
+      <rect class="box" width="220" height="130" rx="10" fill="var(--runtime)"/>
+      <text x="110" y="29" text-anchor="middle" class="m">框架与缓存</text>
+      <text x="110" y="58" text-anchor="middle" class="s">CUDA context</text>
+      <text x="110" y="84" text-anchor="middle" class="s">Allocator reserved memory</text>
+      <text x="110" y="116" text-anchor="middle" class="xs">可能保持预留以便复用</text>
+    </g>
+  </g>
+
+  <!-- Not stored -->
+  <g transform="translate(1055 70)">
+    <rect class="box" width="415" height="430" rx="14" fill="var(--absent)"/>
+    <text x="207" y="40" text-anchor="middle" class="h">普通推理不保存</text>
+
+    <g transform="translate(42 75)">
+      <rect class="box" width="331" height="78" rx="9" fill="none"/>
+      <text x="165" y="32" text-anchor="middle" class="m">参数梯度 ∂L/∂W</text>
+      <text x="165" y="59" text-anchor="middle" class="s">没有反向传播</text>
+      <path class="cross" d="M18 15L313 63"/>
+    </g>
+
+    <g transform="translate(42 175)">
+      <rect class="box" width="331" height="78" rx="9" fill="none"/>
+      <text x="165" y="32" text-anchor="middle" class="m">优化器状态 m、v</text>
+      <text x="165" y="59" text-anchor="middle" class="s">不进行参数更新</text>
+      <path class="cross" d="M18 15L313 63"/>
+    </g>
+
+    <g transform="translate(42 275)">
+      <rect class="box" width="331" height="95" rx="9" fill="none"/>
+      <text x="165" y="29" text-anchor="middle" class="m">为 BP 保存的全层激活</text>
+      <text x="165" y="57" text-anchor="middle" class="s">无需等 BP 再使用</text>
+      <text x="165" y="81" text-anchor="middle" class="xs">当前层用完即可复用</text>
+      <path class="cross" d="M18 18L313 77"/>
+    </g>
+  </g>
+
+  <!-- Lifecycle -->
+  <text x="30" y="548" class="h">一次请求中的生命周期</text>
+  <path class="arrow" d="M120 610H390M480 610H750M840 610H1110M1200 610H1390"/>
+
+  <g transform="translate(40 575)">
+    <rect class="box" width="190" height="90" rx="9" fill="var(--weight)"/>
+    <text x="95" y="31" text-anchor="middle" class="m">加载模型</text>
+    <text x="95" y="59" text-anchor="middle" class="s">权重进入显存</text>
+  </g>
+  <g transform="translate(365 575)">
+    <rect class="box" width="230" height="90" rx="9" fill="var(--kv)"/>
+    <text x="115" y="31" text-anchor="middle" class="m">Prefill</text>
+    <text x="115" y="59" text-anchor="middle" class="s">为 prompt 建立 KV Cache</text>
+  </g>
+  <g transform="translate(715 575)">
+    <rect class="box" width="250" height="90" rx="9" fill="var(--kv)"/>
+    <text x="125" y="31" text-anchor="middle" class="m">Decode 循环</text>
+    <text x="125" y="59" text-anchor="middle" class="s">每生成 1 token，KV 增长</text>
+  </g>
+  <g transform="translate(1075 575)">
+    <rect class="box" width="250" height="90" rx="9" fill="var(--runtime)"/>
+    <text x="125" y="31" text-anchor="middle" class="m">请求结束</text>
+    <text x="125" y="59" text-anchor="middle" class="s">释放该请求的 KV Cache</text>
+  </g>
+
+  <g transform="translate(260 695)">
+    <rect class="box" width="980" height="42" rx="9" fill="var(--runtime)"/>
+    <text x="490" y="27" text-anchor="middle" class="m">权重通常继续保留；当前激活和工作区反复复用；KV Cache 随活跃请求创建和释放</text>
+  </g>
+</svg>

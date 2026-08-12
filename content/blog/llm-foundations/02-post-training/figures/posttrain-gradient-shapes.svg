@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="920" viewBox="0 0 1480 920" role="img" aria-labelledby="title desc">
+  <title id="title">不同 Post-Training 算法的梯度形态</title>
+  <desc id="desc">从监督信号密度、梯度偏移方向和单点贡献集中度比较 RL、SFT、同族 OPD 与距离过远的 OPD teacher。细箭头表示单项梯度贡献，粗箭头表示批次平均后的更新方向。</desc>
+  <defs>
+    <marker id="arrowSlate" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7z" fill="#8b98aa"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8z" fill="#b83a2e"/>
+    </marker>
+    <marker id="arrowTeal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8z" fill="#087c70"/>
+    </marker>
+    <marker id="arrowViolet" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8z" fill="#6750a4"/>
+    </marker>
+    <style>
+      .bg{fill:#fbfaf7}
+      .panel{fill:#ffffff;stroke:#d7d3c8;stroke-width:2}
+      .title{font:700 36px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#172033}
+      .subtitle{font:20px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#5c6b82}
+      .head{font:700 25px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#172033}
+      .body{font:18px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#44536a}
+      .small{font:16px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#64748b}
+      .label{font:700 17px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#27364d}
+      .rowline{stroke:#e4e7ec;stroke-width:1.5}
+      .origin{fill:#172033}
+      .guide{fill:none;stroke:#d8dee8;stroke-width:1.5;stroke-dasharray:5 6}
+      .thin{fill:none;stroke:#8b98aa;stroke-width:2.2;marker-end:url(#arrowSlate)}
+      .tealThin{fill:none;stroke:#45a99d;stroke-width:2.4;marker-end:url(#arrowTeal);opacity:.76}
+      .violetThin{fill:none;stroke:#9984d4;stroke-width:2.4;marker-end:url(#arrowViolet);opacity:.75}
+      .resultRed{fill:none;stroke:#b83a2e;stroke-width:5;marker-end:url(#arrowRed)}
+      .resultTeal{fill:none;stroke:#087c70;stroke-width:5;marker-end:url(#arrowTeal)}
+      .resultViolet{fill:none;stroke:#6750a4;stroke-width:5;marker-end:url(#arrowViolet)}
+      .chip{font:700 15px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif}
+    </style>
+  </defs>
+
+  <rect class="bg" width="1480" height="920"/>
+  <text class="title" x="44" y="55">Post-Training 梯度形态：信号密度、偏移方向与集中度</text>
+  <text class="subtitle" x="44" y="88">细箭头表示单个 token / rollout 项的梯度贡献；粗箭头表示 batch 聚合后的更新方向</text>
+
+  <!-- RL -->
+  <g transform="translate(35 115)">
+    <rect class="panel" width="695" height="365" rx="20"/>
+    <text class="head" x="28" y="43">RL：稀疏反馈，噪声方向相消</text>
+    <rect x="564" y="20" width="101" height="31" rx="15" fill="#f7e4e0"/>
+    <text class="chip" x="614.5" y="41" text-anchor="middle" fill="#9d3027">outcome</text>
+
+    <circle class="guide" cx="176" cy="190" r="108"/>
+    <circle class="origin" cx="176" cy="190" r="5"/>
+    <line class="thin" x1="176" y1="190" x2="95" y2="117"/>
+    <line class="thin" x1="176" y1="190" x2="145" y2="86"/>
+    <line class="thin" x1="176" y1="190" x2="212" y2="94"/>
+    <line class="thin" x1="176" y1="190" x2="274" y2="141"/>
+    <line class="thin" x1="176" y1="190" x2="281" y2="211"/>
+    <line class="thin" x1="176" y1="190" x2="246" y2="273"/>
+    <line class="thin" x1="176" y1="190" x2="183" y2="296"/>
+    <line class="thin" x1="176" y1="190" x2="101" y2="268"/>
+    <line class="thin" x1="176" y1="190" x2="70" y2="206"/>
+    <line class="resultRed" x1="176" y1="190" x2="244" y2="145"/>
+    <text class="small" x="176" y="326" text-anchor="middle">batch 平均：无关分量抵消</text>
+
+    <line class="rowline" x1="340" y1="80" x2="340" y2="325"/>
+    <text class="label" x="370" y="112">监督信号</text>
+    <text class="body" x="474" y="112">每条 rollout 一个 outcome</text>
+    <line class="rowline" x1="370" y1="134" x2="658" y2="134"/>
+    <text class="label" x="370" y="174">偏移方向</text>
+    <text class="body" x="474" y="174">沿 reward 相关方向</text>
+    <line class="rowline" x1="370" y1="196" x2="658" y2="196"/>
+    <text class="label" x="370" y="236">集中度</text>
+    <text class="body" x="474" y="236">噪声分散，batch 内相消</text>
+    <line class="rowline" x1="370" y1="258" x2="658" y2="258"/>
+    <text class="small" x="370" y="296">同一 advantage 会乘到 rollout 的各 token 上。</text>
+    <text class="small" x="370" y="321">“稀疏”指反馈来源少，并非只有一个 token 有梯度。</text>
+  </g>
+
+  <!-- SFT -->
+  <g transform="translate(750 115)">
+    <rect class="panel" width="695" height="365" rx="20"/>
+    <text class="head" x="28" y="43">SFT：稠密标签，整体朝数据分布偏移</text>
+    <rect x="568" y="20" width="97" height="31" rx="15" fill="#dff3ef"/>
+    <text class="chip" x="616.5" y="41" text-anchor="middle" fill="#087c70">hard label</text>
+
+    <circle class="guide" cx="154" cy="205" r="104"/>
+    <circle class="origin" cx="112" cy="236" r="5"/>
+    <line class="tealThin" x1="112" y1="236" x2="196" y2="119"/>
+    <line class="tealThin" x1="112" y1="236" x2="224" y2="137"/>
+    <line class="tealThin" x1="112" y1="236" x2="244" y2="163"/>
+    <line class="tealThin" x1="112" y1="236" x2="256" y2="192"/>
+    <line class="tealThin" x1="112" y1="236" x2="249" y2="222"/>
+    <line class="tealThin" x1="112" y1="236" x2="232" y2="251"/>
+    <line class="tealThin" x1="112" y1="236" x2="207" y2="276"/>
+    <line class="resultTeal" x1="112" y1="236" x2="234" y2="171"/>
+    <text class="small" x="176" y="326" text-anchor="middle">多项同向叠加，batch 更新较大</text>
+
+    <line class="rowline" x1="340" y1="80" x2="340" y2="325"/>
+    <text class="label" x="370" y="112">监督信号</text>
+    <text class="body" x="474" y="112">逐位置 next-token 标签</text>
+    <line class="rowline" x1="370" y1="134" x2="658" y2="134"/>
+    <text class="label" x="370" y="174">偏移方向</text>
+    <text class="body" x="474" y="174">固定数据分布</text>
+    <line class="rowline" x1="370" y1="196" x2="658" y2="196"/>
+    <text class="label" x="370" y="236">集中度</text>
+    <text class="body" x="474" y="236">通常分散于多位置、多样本</text>
+    <line class="rowline" x1="370" y1="258" x2="658" y2="258"/>
+    <text class="small" x="370" y="296">数据越多样、越接近学生支持集，</text>
+    <text class="small" x="370" y="321">单个异常 token 越不容易主导更新。</text>
+  </g>
+
+  <!-- same-family OPD -->
+  <g transform="translate(35 500)">
+    <rect class="panel" width="695" height="365" rx="20"/>
+    <text class="head" x="28" y="43">同族 OPD：稠密软目标，朝教师局部对齐</text>
+    <rect x="566" y="20" width="99" height="31" rx="15" fill="#eee9fb"/>
+    <text class="chip" x="615.5" y="41" text-anchor="middle" fill="#6750a4">soft target</text>
+
+    <circle class="guide" cx="154" cy="205" r="104"/>
+    <circle class="origin" cx="112" cy="236" r="5"/>
+    <line class="violetThin" x1="112" y1="236" x2="180" y2="114"/>
+    <line class="violetThin" x1="112" y1="236" x2="207" y2="121"/>
+    <line class="violetThin" x1="112" y1="236" x2="232" y2="143"/>
+    <line class="violetThin" x1="112" y1="236" x2="250" y2="170"/>
+    <line class="violetThin" x1="112" y1="236" x2="255" y2="199"/>
+    <line class="violetThin" x1="112" y1="236" x2="245" y2="227"/>
+    <line class="violetThin" x1="112" y1="236" x2="225" y2="256"/>
+    <line class="resultViolet" x1="112" y1="236" x2="230" y2="168"/>
+    <text class="small" x="176" y="326" text-anchor="middle">只在 student rollout 到达的 states 上更新</text>
+
+    <line class="rowline" x1="340" y1="80" x2="340" y2="325"/>
+    <text class="label" x="370" y="112">监督信号</text>
+    <text class="body" x="474" y="112">逐位置 vocabulary 分布</text>
+    <line class="rowline" x1="370" y1="134" x2="658" y2="134"/>
+    <text class="label" x="370" y="174">偏移方向</text>
+    <text class="body" x="474" y="174">学生 states 上的教师分布</text>
+    <line class="rowline" x1="370" y1="196" x2="658" y2="196"/>
+    <text class="label" x="370" y="236">集中度</text>
+    <text class="body" x="474" y="236">通常分散；取决于 teacher KL</text>
+    <line class="rowline" x1="370" y1="258" x2="658" y2="258"/>
+    <text class="small" x="370" y="296">“同族”表示 tokenizer 与模型分布较可比。</text>
+    <text class="small" x="370" y="321">soft target 比 one-hot 保留更多信息。</text>
+  </g>
+
+  <!-- Distant-teacher OPD -->
+  <g transform="translate(750 500)">
+    <rect class="panel" width="695" height="365" rx="20"/>
+    <text class="head" x="28" y="43">远距离 OPD：单点贡献可能重尾</text>
+    <rect x="535" y="20" width="130" height="31" rx="15" fill="#fff0d8"/>
+    <text class="chip" x="600" y="41" text-anchor="middle" fill="#9a5b00">large KL</text>
+
+    <line x1="62" y1="286" x2="302" y2="286" stroke="#8b98aa" stroke-width="1.8"/>
+    <g fill="#d9c9a8">
+      <rect x="76" y="241" width="22" height="45" rx="3"/>
+      <rect x="108" y="253" width="22" height="33" rx="3"/>
+      <rect x="140" y="224" width="22" height="62" rx="3"/>
+      <rect x="172" y="260" width="22" height="26" rx="3"/>
+      <rect x="204" y="236" width="22" height="50" rx="3"/>
+      <rect x="236" y="248" width="22" height="38" rx="3"/>
+      <rect x="268" y="229" width="22" height="57" rx="3"/>
+    </g>
+    <rect x="172" y="91" width="22" height="195" rx="3" fill="#b83a2e"/>
+    <line x1="58" y1="165" x2="306" y2="165" stroke="#b83a2e" stroke-width="2" stroke-dasharray="7 6"/>
+    <rect x="172" y="91" width="22" height="74" fill="#f3c6bf" opacity=".72"/>
+    <text class="small" x="207" y="111" fill="#9d3027">未裁剪的重尾项</text>
+    <text class="label" x="232" y="159" text-anchor="middle" fill="#9d3027">pointwise clip τ</text>
+    <text class="small" x="180" y="326" text-anchor="middle">每根柱：一个 position × vocabulary 项</text>
+
+    <line class="rowline" x1="340" y1="80" x2="340" y2="325"/>
+    <text class="label" x="370" y="112">监督信号</text>
+    <text class="body" x="474" y="112">远距离 teacher 分布</text>
+    <line class="rowline" x1="370" y1="134" x2="658" y2="134"/>
+    <text class="label" x="370" y="174">偏移方向</text>
+    <text class="body" x="474" y="174">朝远距离 teacher</text>
+    <line class="rowline" x1="370" y1="196" x2="658" y2="196"/>
+    <text class="label" x="370" y="236">集中度</text>
+    <text class="body" x="474" y="236">少数高分歧项可能主导</text>
+    <line class="rowline" x1="370" y1="258" x2="658" y2="258"/>
+    <text class="small" x="370" y="296">高分歧项来自 teacher–student gap。</text>
+    <text class="small" x="370" y="321">KL / log-ratio clipping 用于限制重尾贡献。</text>
+  </g>
+
+  <text class="small" x="740" y="902" text-anchor="middle">概念图：箭头不对应真实参数空间坐标；重点是比较 batch 内贡献的方向、相消关系与尾部集中程度。</text>
+</svg>

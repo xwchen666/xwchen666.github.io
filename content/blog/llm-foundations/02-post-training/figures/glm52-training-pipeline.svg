@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850" role="img" aria-labelledby="title desc">
+  <title id="title">GLM-5.2 公开训练流程</title>
+  <desc id="desc">GLM-5 family 的基础训练经过 GLM-5.2 长上下文适配和通用 SFT，形成 reasoning、agentic coding、general 等专家与跨阶段 checkpoint，最后通过 slime 并行多教师 on-policy distillation 合并十多个专家，得到 GLM-5.2 最终模型。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7 Z" fill="#2F3B4D"/>
+    </marker>
+    <marker id="greenArrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7 Z" fill="#16845B"/>
+    </marker>
+    <style>
+      .title{font:700 30px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#172033}
+      .subtitle{font:400 16px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#667085}
+      .stage{font:700 15px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#46546A}
+      .heading{font:700 19px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#27313F}
+      .body{font:500 15px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#46546A}
+      .small{font:500 13px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#596579}
+      .box{stroke:#2F3B4D;stroke-width:2.5;rx:18}
+      .arrow{stroke:#2F3B4D;stroke-width:2.5;fill:none;marker-end:url(#arrow);stroke-linecap:round;stroke-linejoin:round}
+      .line{stroke:#7A879A;stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      .greenArrow{stroke:#16845B;stroke-width:3;fill:none;marker-end:url(#greenArrow);stroke-linecap:round}
+    </style>
+  </defs>
+
+  <rect width="1400" height="850" fill="#FBFCFE"/>
+  <text x="50" y="50" class="title">GLM-5.2：从 family base 到 multi-expert OPD consolidation</text>
+  <text x="50" y="79" class="subtitle">General SFT、领域专家训练与并行多专家 OPD</text>
+
+  <text x="50" y="119" class="stage">基础与能力适配</text>
+  <rect class="box" x="50" y="136" width="300" height="144" fill="#DCEEFF"/>
+  <text x="200" y="171" class="heading" text-anchor="middle">GLM-5 family foundation</text>
+  <text x="78" y="204" class="body">• Sparse MoE + DSA</text>
+  <text x="78" y="232" class="body">• 4K → 200K context curriculum</text>
+  <text x="78" y="260" class="small">28.5T tokens 是 GLM-5 披露值</text>
+
+  <path class="arrow" d="M352 208 H394"/>
+
+  <rect class="box" x="400" y="136" width="320" height="144" fill="#FFF1C9"/>
+  <text x="560" y="171" class="heading" text-anchor="middle">GLM-5.2 long-context adaptation</text>
+  <text x="428" y="204" class="body">• 从 128K mid-training 引入 IndexShare</text>
+  <text x="428" y="232" class="body">• 扩展并强化 1M agent trajectories</text>
+  <text x="428" y="260" class="body">• 改进 MTP speculative decoding</text>
+
+  <path class="arrow" d="M722 208 H764"/>
+
+  <rect class="box" x="770" y="136" width="580" height="144" fill="#EEE6FF"/>
+  <text x="1060" y="171" class="heading" text-anchor="middle">General SFT</text>
+  <text x="798" y="204" class="body">• chat / reasoning / coding</text>
+  <text x="798" y="232" class="body">• agent tasks</text>
+  <text x="798" y="260" class="body">• 多种 thinking behavior</text>
+
+  <text x="50" y="320" class="stage">Specialist / cross-stage checkpoint production</text>
+  <path class="line" d="M900 282 V340 H190"/>
+  <path class="line" d="M190 340 H1010"/>
+  <path class="arrow" d="M190 340 V354"/>
+  <path class="arrow" d="M595 340 V354"/>
+  <path class="arrow" d="M1010 340 V354"/>
+
+  <rect class="box" x="50" y="360" width="280" height="180" fill="#E5F5FF"/>
+  <text x="190" y="396" class="heading" text-anchor="middle">Reasoning experts</text>
+  <text x="78" y="430" class="body">• math / science / code reasoning</text>
+  <text x="78" y="460" class="body">• GRPO + IcePop</text>
+  <text x="78" y="490" class="body">• verifiable rewards</text>
+  <text x="78" y="518" class="small">沿用 GLM-5 family 的 reasoning RL</text>
+
+  <rect class="box" x="360" y="360" width="470" height="180" fill="#FFF0D4"/>
+  <text x="595" y="396" class="heading" text-anchor="middle">Agentic / coding experts</text>
+  <text x="388" y="428" class="body">• 更大任务域、环境规模与更复杂的 execution patterns</text>
+  <text x="388" y="458" class="body">• Long horizon + compaction：critic-based PPO</text>
+  <text x="388" y="488" class="body">• 不同长度 sub-traces：token-level loss</text>
+  <text x="388" y="518" class="small">Coding anti-hack：rule filter → LLM judge → dummy result 后继续 rollout</text>
+
+  <rect class="box" x="860" y="360" width="300" height="180" fill="#E9F6E8"/>
+  <text x="1010" y="396" class="heading" text-anchor="middle">General / other experts</text>
+  <text x="888" y="430" class="body">• general RL / alignment</text>
+  <text x="888" y="460" class="body">• SFT 与不同 RL 阶段 checkpoints</text>
+  <text x="888" y="490" class="body">• 其他官方未逐项披露的 experts</text>
+  <text x="888" y="518" class="small">共同组成超过十个 teacher models</text>
+
+  <path class="line" d="M190 542 V586"/>
+  <path class="line" d="M595 542 V586"/>
+  <path class="line" d="M1010 542 V586"/>
+  <path class="line" d="M190 586 H1010"/>
+  <circle cx="600" cy="586" r="5" fill="#FFFFFF" stroke="#2F3B4D" stroke-width="2"/>
+  <path class="arrow" d="M600 592 V624"/>
+
+  <rect class="box" x="300" y="630" width="600" height="150" fill="#DFF6E8"/>
+  <text x="600" y="667" class="heading" text-anchor="middle">Parallel multi-expert OPD · powered by slime</text>
+  <text x="330" y="703" class="body">① 当前 student 在混合 prompts 上生成 on-policy rollouts</text>
+  <text x="330" y="731" class="body">② 对应 experts 在相同 student prefixes 上提供 token-level distributions</text>
+  <text x="330" y="759" class="body">③ 并行 distillation 将十多个 expert policies 合入一个 checkpoint（约两天）</text>
+
+  <path class="greenArrow" d="M902 705 H988"/>
+  <rect class="box" x="995" y="658" width="305" height="96" fill="#CDEED8"/>
+  <text x="1148" y="696" class="heading" text-anchor="middle">GLM-5.2 final checkpoint</text>
+  <text x="1148" y="726" class="body" text-anchor="middle">长上下文 + reasoning + coding + agent</text>
+
+  <text x="50" y="824" class="small">结构含义：RL / SFT 负责产生不同领域和阶段的 expert policies；最终模型由并行 OPD consolidation 得到，而不是简单保留最后一轮 RL 权重。</text>
+</svg>

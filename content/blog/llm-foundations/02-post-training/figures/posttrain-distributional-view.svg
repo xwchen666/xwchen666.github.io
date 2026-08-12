@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="730" viewBox="0 0 1400 730" role="img" aria-labelledby="title desc">
+  <title id="title">SFT、RL 与 OPD 如何改变模型分布</title>
+  <desc id="desc">三个并列示意图比较 SFT、RL 和 OPD。SFT 把模型拉向固定外部数据分布；RL 从当前学生分布采样并把概率质量局部移向高奖励回答；OPD 同样从学生分布采样，但在学生访问到的状态上使用教师逐 token 分布提供更新方向。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7 Z" fill="#2F3B4D"/>
+    </marker>
+    <marker id="teacherArrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0 L7 3.5 L0 7 Z" fill="#C8872A"/>
+    </marker>
+    <style>
+      .title{font:700 30px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#172033}
+      .subtitle{font:400 16px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#667085}
+      .heading{font:700 22px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#27313F}
+      .body{font:500 15px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#46546A}
+      .small{font:500 13px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#596579}
+      .panel{fill:#FFFFFF;stroke:#B6C0CE;stroke-width:1.8;rx:18}
+      .axis{stroke:#7A879A;stroke-width:1.7;fill:none}
+      .current{stroke:#315C9B;stroke-width:3;fill:#DCEAFF;fill-opacity:.72}
+      .updated{stroke:#315C9B;stroke-width:3;stroke-dasharray:8 6;fill:none}
+      .target{stroke:#7957C5;stroke-width:3;fill:#EDE5FF;fill-opacity:.78}
+      .teacher{stroke:#C8872A;stroke-width:3;stroke-dasharray:6 5;fill:none}
+      .teacherMove{stroke:#C8872A;stroke-width:2.4;fill:none;marker-end:url(#teacherArrow);stroke-linecap:round}
+      .move{stroke:#2F3B4D;stroke-width:2.4;fill:none;marker-end:url(#arrow);stroke-linecap:round}
+      .divider{stroke:#D3D9E3;stroke-width:1.4}
+    </style>
+  </defs>
+
+  <rect width="1400" height="730" fill="#FBFCFE"/>
+  <text x="46" y="50" class="title">分布视角：SFT、RL 与 OPD 改变概率质量的方式</text>
+  <text x="46" y="79" class="subtitle">横轴代表抽象的回答 / 行为集合，纵轴代表模型分配的概率；曲线仅表达训练方向，不是实际测得的密度</text>
+
+  <!-- SFT panel -->
+  <rect class="panel" x="35" y="108" width="420" height="535"/>
+  <text x="245" y="148" class="heading" text-anchor="middle">SFT · 固定外部目标</text>
+  <text x="245" y="174" class="small" text-anchor="middle">不从当前 student 采样训练轨迹</text>
+  <path class="axis" d="M78 441 V207 M78 441 H420"/>
+  <text x="249" y="464" class="small" text-anchor="middle">回答 / 行为集合</text>
+  <text x="59" y="324" class="small" text-anchor="middle" transform="rotate(-90 59 324)">概率</text>
+
+  <path class="current" d="M80 441 C105 439 112 338 148 326 C185 313 194 414 226 428 C256 441 266 350 300 338 C332 327 343 424 370 438 C389 442 404 441 418 441 Z"/>
+  <path class="target" d="M80 441 C267 441 312 438 330 408 C349 376 353 238 377 220 C401 242 404 385 418 441 Z"/>
+  <path class="updated" d="M80 441 C112 439 120 378 150 367 C185 354 198 421 230 430 C277 440 322 398 350 337 C372 290 392 347 418 441"/>
+  <path class="move" d="M238 256 C284 230 322 219 354 218"/>
+  <text x="251" y="233" class="small">直接拉向 p_data</text>
+  <text x="133" y="309" class="small" fill="#315C9B">πθ</text>
+  <text x="365" y="206" class="small" fill="#7957C5">p_data</text>
+  <text x="300" y="374" class="small" fill="#315C9B">更新后</text>
+
+  <line class="divider" x1="60" y1="486" x2="430" y2="486"/>
+  <text x="68" y="518" class="body">状态来源：固定数据 / 教师轨迹</text>
+  <text x="68" y="548" class="body">反馈：每个标签 token 的交叉熵</text>
+  <text x="68" y="578" class="body">作用范围：由外部数据覆盖的位置决定</text>
+  <text x="68" y="612" class="small">优点：能直接注入当前模型几乎不会生成的行为</text>
+  <text x="68" y="633" class="small">风险：目标过远时可能压低原有能力模式</text>
+
+  <!-- RL panel -->
+  <rect class="panel" x="490" y="108" width="420" height="535"/>
+  <text x="700" y="148" class="heading" text-anchor="middle">RL · 在当前分布附近搜索</text>
+  <text x="700" y="174" class="small" text-anchor="middle">student rollout → sequence reward</text>
+  <path class="axis" d="M533 441 V207 M533 441 H875"/>
+  <text x="704" y="464" class="small" text-anchor="middle">回答 / 行为集合</text>
+  <text x="514" y="324" class="small" text-anchor="middle" transform="rotate(-90 514 324)">概率</text>
+
+  <path class="current" d="M535 441 C558 439 567 394 590 381 C617 365 633 405 652 420 C674 438 683 289 724 272 C768 254 783 390 815 420 C836 440 855 441 873 441 Z"/>
+  <path class="updated" d="M535 441 C575 439 590 402 620 395 C657 386 679 418 700 417 C731 414 746 248 792 230 C838 212 849 381 873 441"/>
+  <circle cx="591" cy="383" r="5" fill="#36A56F"/>
+  <circle cx="651" cy="419" r="5" fill="#36A56F"/>
+  <circle cx="705" cy="332" r="5" fill="#36A56F"/>
+  <circle cx="758" cy="281" r="7" fill="#FFF7E1" stroke="#D48A16" stroke-width="4"/>
+  <circle cx="815" cy="420" r="5" fill="#36A56F"/>
+  <path class="move" d="M706 235 C738 211 767 202 793 203"/>
+  <text x="660" y="215" class="small">提高高 reward rollout 的概率</text>
+  <text x="724" y="260" class="small" fill="#315C9B">πθ</text>
+  <text x="797" y="190" class="small" fill="#315C9B">更新后</text>
+  <text x="769" y="304" class="small" fill="#C8872A">高 reward</text>
+
+  <line class="divider" x1="515" y1="486" x2="885" y2="486"/>
+  <text x="523" y="518" class="body">状态来源：当前 student rollout</text>
+  <text x="523" y="548" class="body">反馈：整条回答的 reward / advantage</text>
+  <text x="523" y="578" class="body">作用范围：当前策略实际访问到的区域</text>
+  <text x="523" y="612" class="small">优点：更新保持局部，并能搜索 teacher 未提供的策略</text>
+  <text x="523" y="633" class="small">代价：反馈稀疏，credit assignment 噪声较大</text>
+
+  <!-- OPD panel -->
+  <rect class="panel" x="945" y="108" width="420" height="535"/>
+  <text x="1155" y="148" class="heading" text-anchor="middle">OPD · 教师定向的局部更新</text>
+  <text x="1155" y="174" class="small" text-anchor="middle">student rollout → teacher token distribution</text>
+  <path class="axis" d="M988 441 V207 M988 441 H1330"/>
+  <text x="1159" y="464" class="small" text-anchor="middle">回答 / 行为集合</text>
+  <text x="969" y="324" class="small" text-anchor="middle" transform="rotate(-90 969 324)">概率</text>
+
+  <path class="current" d="M990 441 C1014 439 1025 392 1053 377 C1082 362 1098 410 1120 424 C1143 437 1151 302 1190 286 C1231 269 1247 401 1275 423 C1296 440 1314 441 1328 441 Z"/>
+  <path class="teacher" d="M990 441 C1030 438 1043 411 1068 401 C1100 389 1128 425 1144 419 C1170 410 1190 243 1234 224 C1275 208 1301 374 1328 441"/>
+  <path class="updated" d="M990 441 C1018 439 1030 401 1058 389 C1089 376 1110 417 1128 423 C1153 428 1164 279 1207 258 C1250 237 1270 392 1293 423 C1307 439 1319 441 1328 441"/>
+
+  <circle cx="1054" cy="377" r="5" fill="#36A56F"/>
+  <circle cx="1119" cy="424" r="5" fill="#36A56F"/>
+  <circle cx="1189" cy="286" r="5" fill="#36A56F"/>
+  <circle cx="1275" cy="423" r="5" fill="#36A56F"/>
+  <path class="teacherMove" d="M1057 363 L1067 333"/>
+  <path class="teacherMove" d="M1123 410 L1140 377"/>
+  <path class="teacherMove" d="M1193 271 L1212 236"/>
+  <path class="teacherMove" d="M1278 409 L1293 377"/>
+  <text x="1037" y="313" class="small">仅在 student states</text>
+  <text x="1037" y="333" class="small">读取 teacher 方向</text>
+  <text x="1183" y="278" class="small" fill="#315C9B">πθ</text>
+  <text x="1235" y="210" class="small" fill="#C8872A">πT</text>
+  <text x="1220" y="256" class="small" fill="#315C9B">更新后</text>
+
+  <line class="divider" x1="970" y1="486" x2="1340" y2="486"/>
+  <text x="978" y="518" class="body">状态来源：当前 student rollout</text>
+  <text x="978" y="548" class="body">反馈：教师的逐 token 概率分布</text>
+  <text x="978" y="578" class="body">作用范围：student states，由 teacher 定向</text>
+  <text x="978" y="612" class="small">优点：兼具 on-policy coverage 与稠密反馈</text>
+  <text x="978" y="633" class="small">边界：优化方向受 teacher policy 与校准质量约束</text>
+
+  <!-- Legend -->
+  <line x1="47" y1="686" x2="92" y2="686" stroke="#315C9B" stroke-width="3"/>
+  <text x="102" y="691" class="small">当前 student distribution</text>
+  <line x1="302" y1="686" x2="347" y2="686" stroke="#315C9B" stroke-width="3" stroke-dasharray="8 6"/>
+  <text x="357" y="691" class="small">更新后的分布</text>
+  <circle cx="548" cy="686" r="5" fill="#36A56F"/>
+  <text x="562" y="691" class="small">student rollout / visited state</text>
+  <circle cx="791" cy="686" r="7" fill="#FFF7E1" stroke="#D48A16" stroke-width="3"/>
+  <text x="806" y="691" class="small">高 reward rollout</text>
+  <line x1="965" y1="686" x2="1010" y2="686" stroke="#C8872A" stroke-width="3" stroke-dasharray="6 5"/>
+  <text x="1020" y="691" class="small">teacher distribution / direction</text>
+</svg>

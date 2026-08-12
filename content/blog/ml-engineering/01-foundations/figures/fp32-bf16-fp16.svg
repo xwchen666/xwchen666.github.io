@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="590" viewBox="0 0 1500 590" role="img" aria-labelledby="title desc">
+  <title id="title">FP32、BF16 与 FP16 的位宽结构</title>
+  <desc id="desc">FP32 使用 1 位符号、8 位指数和 23 位尾数；BF16 使用 1 位符号、8 位指数和 7 位尾数；FP16 使用 1 位符号、5 位指数和 10 位尾数。BF16 保留 FP32 的指数位数，因此动态范围接近 FP32；FP16 的尾数更多，但指数更少。</desc>
+  <defs>
+    <style>
+      :root{--bg:#fff;--fg:#172033;--muted:#526071;--line:#64748b;--sign:#fee2e2;--exp:#fef3c7;--mant:#ede9fe;--note:#f1f5f9}
+      @media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--muted:#cbd5e1;--line:#94a3b8;--sign:#7f1d1d;--exp:#713f12;--mant:#4c1d95;--note:#1f2937}}
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;fill:var(--fg)}
+      .h{font-size:23px;font-weight:600}.m{font-size:18px;font-weight:600}.s{font-size:15px;fill:var(--muted)}.xs{font-size:13px;fill:var(--muted)}
+      .outline{stroke:var(--line);stroke-width:2}.bracket{stroke:var(--line);stroke-width:2;fill:none}
+    </style>
+    <pattern id="bitgrid" width="36" height="44" patternUnits="userSpaceOnUse">
+      <rect width="36" height="44" fill="none" stroke="var(--line)" stroke-width="1.2"/>
+    </pattern>
+  </defs>
+
+  <rect width="1500" height="590" fill="var(--bg)"/>
+  <text x="30" y="42" class="h">同样是 16 位，BF16 和 FP16 把 bit 分配在了不同位置</text>
+
+  <!-- FP32 -->
+  <text x="35" y="118" class="h">FP32</text>
+  <text x="35" y="146" class="s">32 bits</text>
+  <g transform="translate(240 92)">
+    <rect width="36" height="44" fill="var(--sign)"/>
+    <rect width="36" height="44" fill="url(#bitgrid)"/>
+    <rect x="36" width="288" height="44" fill="var(--exp)"/>
+    <rect x="36" width="288" height="44" fill="url(#bitgrid)"/>
+    <rect x="324" width="828" height="44" fill="var(--mant)"/>
+    <rect x="324" width="828" height="44" fill="url(#bitgrid)"/>
+    <text x="18" y="-12" text-anchor="middle" class="m">符号 1</text>
+    <text x="180" y="-12" text-anchor="middle" class="m">指数 8</text>
+    <text x="738" y="-12" text-anchor="middle" class="m">尾数 23</text>
+  </g>
+  <text x="240" y="164" class="s">动态范围大，精度高</text>
+
+  <!-- BF16 -->
+  <text x="35" y="267" class="h">BF16</text>
+  <text x="35" y="295" class="s">16 bits</text>
+  <g transform="translate(240 240)">
+    <rect width="36" height="44" fill="var(--sign)"/>
+    <rect width="36" height="44" fill="url(#bitgrid)"/>
+    <rect x="36" width="288" height="44" fill="var(--exp)"/>
+    <rect x="36" width="288" height="44" fill="url(#bitgrid)"/>
+    <rect x="324" width="252" height="44" fill="var(--mant)"/>
+    <rect x="324" width="252" height="44" fill="url(#bitgrid)"/>
+    <text x="18" y="-12" text-anchor="middle" class="m">符号 1</text>
+    <text x="180" y="-12" text-anchor="middle" class="m">指数 8</text>
+    <text x="450" y="-12" text-anchor="middle" class="m">尾数 7</text>
+  </g>
+  <g transform="translate(865 218)">
+    <rect class="outline" width="520" height="84" rx="10" fill="var(--note)"/>
+    <text x="260" y="32" text-anchor="middle" class="m">指数位与 FP32 相同</text>
+    <text x="260" y="60" text-anchor="middle" class="s">动态范围接近 FP32，通常不需要 loss scaling</text>
+  </g>
+
+  <!-- FP16 -->
+  <text x="35" y="416" class="h">FP16</text>
+  <text x="35" y="444" class="s">16 bits</text>
+  <g transform="translate(240 389)">
+    <rect width="36" height="44" fill="var(--sign)"/>
+    <rect width="36" height="44" fill="url(#bitgrid)"/>
+    <rect x="36" width="180" height="44" fill="var(--exp)"/>
+    <rect x="36" width="180" height="44" fill="url(#bitgrid)"/>
+    <rect x="216" width="360" height="44" fill="var(--mant)"/>
+    <rect x="216" width="360" height="44" fill="url(#bitgrid)"/>
+    <text x="18" y="-12" text-anchor="middle" class="m">符号 1</text>
+    <text x="126" y="-12" text-anchor="middle" class="m">指数 5</text>
+    <text x="396" y="-12" text-anchor="middle" class="m">尾数 10</text>
+  </g>
+  <g transform="translate(865 367)">
+    <rect class="outline" width="520" height="84" rx="10" fill="var(--note)"/>
+    <text x="260" y="32" text-anchor="middle" class="m">尾数比 BF16 多，但指数更少</text>
+    <text x="260" y="60" text-anchor="middle" class="s">有效精度较高，动态范围较小，常配合 GradScaler</text>
+  </g>
+
+  <!-- Legend -->
+  <g transform="translate(270 510)">
+    <rect width="42" height="28" rx="4" fill="var(--sign)" class="outline"/>
+    <text x="58" y="20" class="m">符号：正数或负数</text>
+    <rect x="350" width="42" height="28" rx="4" fill="var(--exp)" class="outline"/>
+    <text x="408" y="20" class="m">指数：决定可表示范围</text>
+    <rect x="760" width="42" height="28" rx="4" fill="var(--mant)" class="outline"/>
+    <text x="818" y="20" class="m">尾数：决定有效精度</text>
+  </g>
+  <text x="750" y="570" text-anchor="middle" class="s">BF16 与 FP16 都占 2 bytes；差别不是存储大小，而是动态范围与有效精度的取舍。</text>
+</svg>

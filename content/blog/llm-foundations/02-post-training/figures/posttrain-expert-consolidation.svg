@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
+  <title id="title">Frontier open-weight model post-training pipeline</title>
+  <desc id="desc">A shared base model is specialized into multiple domain teachers, then consolidated into one final model with multi-teacher on-policy distillation.</desc>
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E8F1FF"/>
+      <stop offset="1" stop-color="#D5E4FF"/>
+    </linearGradient>
+    <linearGradient id="expert" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF5D6"/>
+      <stop offset="1" stop-color="#FFE7A6"/>
+    </linearGradient>
+    <linearGradient id="final" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7FAF0"/>
+      <stop offset="1" stop-color="#CBEFD9"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#172033" flood-opacity=".12"/>
+    </filter>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#526175"/>
+    </marker>
+    <style>
+      .title { font: 700 28px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #172033; }
+      .subtitle { font: 400 16px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #5A6678; }
+      .box-title { font: 700 19px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #172033; }
+      .box-copy { font: 400 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #445064; }
+      .small { font: 500 13px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #697487; }
+      .arrow { fill: none; stroke: #526175; stroke-width: 2.4; marker-end: url(#arrow); }
+      .dash { fill: none; stroke: #8490A3; stroke-width: 2; stroke-dasharray: 7 7; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect width="1200" height="650" fill="#F8FAFD"/>
+  <text x="60" y="58" class="title">Specialize first, consolidate last</text>
+  <text x="60" y="88" class="subtitle">A documented pattern in several open-weight reports; the exact recipe differs by model family.</text>
+
+  <rect x="60" y="220" rx="18" width="240" height="150" fill="url(#base)" stroke="#9CB9E8" filter="url(#shadow)"/>
+  <text x="180" y="260" text-anchor="middle" class="box-title">Shared base</text>
+  <text x="180" y="292" text-anchor="middle" class="box-copy">Pretraining / mid-training</text>
+  <text x="180" y="318" text-anchor="middle" class="box-copy">SFT initialization</text>
+  <text x="180" y="346" text-anchor="middle" class="small">one general starting policy</text>
+
+  <path d="M300 295 C355 295 360 157 420 157" class="arrow"/>
+  <path d="M300 295 C355 295 360 257 420 257" class="arrow"/>
+  <path d="M300 295 C355 295 360 357 420 357" class="arrow"/>
+  <path d="M300 295 C355 295 360 457 420 457" class="arrow"/>
+
+  <rect x="420" y="112" rx="14" width="250" height="90" fill="url(#expert)" stroke="#E3BD58"/>
+  <text x="545" y="147" text-anchor="middle" class="box-title">Math / reasoning</text>
+  <text x="545" y="174" text-anchor="middle" class="box-copy">SFT or verifiable RL</text>
+
+  <rect x="420" y="212" rx="14" width="250" height="90" fill="url(#expert)" stroke="#E3BD58"/>
+  <text x="545" y="247" text-anchor="middle" class="box-title">Code / software</text>
+  <text x="545" y="274" text-anchor="middle" class="box-copy">tests, judges, agentic RL</text>
+
+  <rect x="420" y="312" rx="14" width="250" height="90" fill="url(#expert)" stroke="#E3BD58"/>
+  <text x="545" y="347" text-anchor="middle" class="box-title">Tools / search</text>
+  <text x="545" y="374" text-anchor="middle" class="box-copy">environment feedback</text>
+
+  <rect x="420" y="412" rx="14" width="250" height="90" fill="url(#expert)" stroke="#E3BD58"/>
+  <text x="545" y="447" text-anchor="middle" class="box-title">Chat / style / safety</text>
+  <text x="545" y="474" text-anchor="middle" class="box-copy">SFT, RL or self-teacher</text>
+
+  <path d="M670 157 C735 157 730 260 790 260" class="dash"/>
+  <path d="M670 257 C725 257 735 280 790 280" class="dash"/>
+  <path d="M670 357 C725 357 735 300 790 300" class="dash"/>
+  <path d="M670 457 C735 457 730 320 790 320" class="dash"/>
+
+  <rect x="790" y="200" rx="18" width="350" height="190" fill="url(#final)" stroke="#72B98D" filter="url(#shadow)"/>
+  <text x="965" y="243" text-anchor="middle" class="box-title">Multi-teacher OPD / MOPD</text>
+  <text x="965" y="278" text-anchor="middle" class="box-copy">student generates on-policy rollouts</text>
+  <text x="965" y="306" text-anchor="middle" class="box-copy">domain experts score the same prefixes</text>
+  <text x="965" y="334" text-anchor="middle" class="box-copy">token-level signals update one student</text>
+  <line x1="840" y1="350" x2="1090" y2="350" stroke="#A6D4B8"/>
+  <text x="965" y="376" text-anchor="middle" class="small">final checkpoint = consolidated general model</text>
+
+  <path d="M965 390 C965 470 815 542 610 542 C405 542 180 470 180 370" class="arrow"/>
+  <text x="610" y="579" text-anchor="middle" class="box-copy">new student rollouts keep the training distribution tied to the current policy</text>
+  <text x="610" y="607" text-anchor="middle" class="small">The exact teacher mix and objective differ by model family.</text>
+</svg>

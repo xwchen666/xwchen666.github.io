@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">Post-Training 算法分类：Data Collection 与 Supervision Signal</title>
+  <desc id="desc">横轴表示训练数据来自固定外部数据还是当前学生 rollout，纵轴表示监督作用在整条序列还是逐 token。SFT、离线知识蒸馏和筛选后冻结的 RFT 位于左上；OPD 和 MOPD 位于右上；RL 和 GRPO 位于右下。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#334155"/>
+    </marker>
+    <style>
+      .title{font:700 31px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#172033}
+      .subtitle{font:400 17px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#667085}
+      .axis{stroke:#334155;stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+      .divider{stroke:#C8CED8;stroke-width:1.5;stroke-dasharray:7 7}
+      .axisTitle{font:600 18px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#344054}
+      .axisEnd{font:500 16px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#596579}
+      .quadrant{font:700 18px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#344054}
+      .method{font:700 18px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#172033;text-anchor:middle}
+      .detail{font:400 14px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#596579;text-anchor:middle}
+      .note{font:400 15px -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC",sans-serif;fill:#667085}
+    </style>
+  </defs>
+
+  <rect width="1200" height="720" fill="#FBFCFE"/>
+  <text x="58" y="52" class="title">Post-Training 算法分类</text>
+  <text x="58" y="82" class="subtitle">Data Collection：训练数据如何产生 · Supervision Signal：优化器收到什么信号</text>
+
+  <rect x="180" y="125" width="450" height="220" fill="#EEF5FF"/>
+  <rect x="630" y="125" width="450" height="220" fill="#EDF8F1"/>
+  <rect x="180" y="345" width="450" height="215" fill="#F5F6F8"/>
+  <rect x="630" y="345" width="450" height="215" fill="#FFF5E5"/>
+
+  <path class="axis" d="M180 560 H1100"/>
+  <path class="axis" d="M180 560 V108"/>
+  <line class="divider" x1="630" y1="125" x2="630" y2="560"/>
+  <line class="divider" x1="180" y1="345" x2="1080" y2="345"/>
+
+  <text x="205" y="158" class="quadrant">Fixed data × token-level</text>
+  <text x="655" y="158" class="quadrant">On-policy × token-level</text>
+  <text x="205" y="382" class="quadrant">Fixed data × sequence-level</text>
+  <text x="655" y="382" class="quadrant">On-policy × sequence-level</text>
+
+  <g>
+    <rect x="225" y="190" width="165" height="64" rx="15" fill="#FFFFFF" stroke="#77A9E8" stroke-width="2"/>
+    <text x="308" y="216" class="method">SFT</text>
+    <text x="308" y="239" class="detail">fixed data · hard labels</text>
+
+    <rect x="415" y="190" width="180" height="64" rx="15" fill="#FFFFFF" stroke="#77A9E8" stroke-width="2"/>
+    <text x="505" y="216" class="method">Off-policy KD</text>
+    <text x="505" y="239" class="detail">fixed states · soft targets</text>
+
+    <rect x="300" y="274" width="235" height="54" rx="15" fill="#FFFFFF" stroke="#D6A647" stroke-width="2"/>
+    <text x="418" y="297" class="method">SFT-RS / RFT</text>
+    <text x="418" y="318" class="detail">筛选并冻结后做 SFT</text>
+  </g>
+
+  <g>
+    <rect x="735" y="220" width="240" height="76" rx="17" fill="#FFFFFF" stroke="#68AF82" stroke-width="2"/>
+    <text x="855" y="249" class="method">OPD / MOPD</text>
+    <text x="855" y="274" class="detail">rollout · teacher soft targets</text>
+  </g>
+
+  <text x="405" y="458" class="note" text-anchor="middle">本文讨论的方法中没有典型主线</text>
+  <text x="405" y="486" class="note" text-anchor="middle">离线 reward 更新通常还需要 off-policy correction</text>
+
+  <g>
+    <rect x="700" y="430" width="315" height="76" rx="17" fill="#FFFFFF" stroke="#CF8D37" stroke-width="2"/>
+    <text x="858" y="460" class="method">RL / GRPO</text>
+    <text x="858" y="486" class="detail">student rollout · sequence reward</text>
+  </g>
+
+  <text x="165" y="147" class="axisEnd" text-anchor="end">逐 token / 稠密</text>
+  <text x="165" y="548" class="axisEnd" text-anchor="end">序列级 / 稀疏</text>
+  <text x="63" y="378" class="axisTitle" transform="rotate(-90 63 378)">Supervision Signal</text>
+
+  <text x="180" y="598" class="axisEnd">固定数据 / 外部轨迹</text>
+  <text x="1080" y="598" class="axisEnd" text-anchor="end">当前学生 rollout</text>
+  <text x="630" y="632" class="axisTitle" text-anchor="middle">Data Collection</text>
+
+  <text x="180" y="676" class="note">位置按参数更新时实际使用的轨迹判定，而不是按候选样本最初由谁生成。</text>
+</svg>

@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" role="img" aria-labelledby="title desc">
+  <title id="title">OPD 中从 student rollout、师生前向计算到 reverse-KL update 的流程</title>
+  <desc id="desc">当前学生先以无梯度的自回归采样生成 rollout。随后把 prompt 与完整 rollout 拼成同一条 input IDs，分别对 student 和 fixed teacher 做一次 causal forward，选出用于预测各 rollout token 的 vocabulary logits，再计算 reverse KL 或 sampled log-ratio 更新 student。Rollout 时已有 sampling logits，但训练通常需要重新计算可求梯度的 student logits。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#27313F"/>
+    </marker>
+    <marker id="arrowPurple" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#654CCB"/>
+    </marker>
+    <style>
+      .title{font:700 29px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#172033}
+      .sub{font:400 16px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#667085}
+      .label{font:700 18px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#27313F}
+      .tiny{font:500 14px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#596579}
+      .micro{font:500 12px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#667085}
+      .mono{font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#27313F}
+      .tok{stroke:#27313F;stroke-width:2.5;rx:9}
+      .toktxt{font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#27313F;text-anchor:middle}
+      .cell{stroke:#27313F;stroke-width:1.7;rx:5}
+      .arrow{stroke:#27313F;stroke-width:2.4;fill:none;marker-end:url(#arrow);stroke-linecap:round;stroke-linejoin:round}
+      .teacherArrow{stroke:#C8872A;stroke-width:2.5;fill:none;marker-end:url(#arrow);stroke-dasharray:7 6;stroke-linecap:round}
+      .loop{stroke:#654CCB;stroke-width:3;fill:none;marker-end:url(#arrowPurple);stroke-dasharray:9 7;stroke-linecap:round}
+      .box{fill:#FFFFFF;stroke:#27313F;stroke-width:3;rx:18}
+    </style>
+  </defs>
+
+  <rect width="1200" height="780" fill="#FBFCFE"/>
+  <text x="48" y="48" class="title">OPD：student rollout → student / teacher logits → reverse KL</text>
+  <text x="48" y="76" class="sub">与 SFT 相似；区别是训练序列由当前 student 生成，监督目标来自 teacher token distribution。</text>
+
+  <!-- Stage 1: student rollout -->
+  <text x="48" y="103" class="tiny" fill="#654CCB">① Student rollout（no grad）</text>
+  <text x="48" y="135" class="label">prompt x</text>
+  <g transform="translate(134 106)">
+    <rect class="tok" x="0" y="0" width="54" height="44" fill="#CFE8FF"/><text class="toktxt" x="27" y="28">x₁</text>
+    <rect class="tok" x="64" y="0" width="54" height="44" fill="#CFE8FF"/><text class="toktxt" x="91" y="28">x₂</text>
+  </g>
+  <path class="arrow" d="M264 130 H312"/>
+  <rect class="box" x="316" y="91" width="270" height="78"/>
+  <text x="451" y="122" class="label" text-anchor="middle">current student πθ</text>
+  <text x="451" y="147" class="tiny" text-anchor="middle">autoregressive sampling（no grad）</text>
+
+  <path class="arrow" d="M588 130 H650"/>
+  <text x="655" y="101" class="tiny">student rollout</text>
+  <g transform="translate(652 108)">
+    <rect class="tok" x="0" y="0" width="54" height="44" fill="#E5DAFF"/><text class="toktxt" x="27" y="28">a₁</text>
+    <rect class="tok" x="64" y="0" width="54" height="44" fill="#E5DAFF"/><text class="toktxt" x="91" y="28">a₂</text>
+    <rect class="tok" x="128" y="0" width="54" height="44" fill="#E5DAFF"/><text class="toktxt" x="155" y="28">a₃</text>
+    <rect class="tok" x="192" y="0" width="54" height="44" fill="#E5DAFF"/><text class="toktxt" x="219" y="28">a₄</text>
+  </g>
+  <text x="775" y="176" class="tiny" text-anchor="middle">采样时已经产生 next-token logits</text>
+
+  <!-- Stage 2: one full-sequence forward per model -->
+  <text x="48" y="207" class="tiny" fill="#654CCB">② 计算训练信号（prompt + 完整 rollout）</text>
+  <text x="48" y="250" class="label">input_ids</text>
+  <g transform="translate(170 224)">
+    <rect class="tok" x="0" y="0" width="54" height="44" fill="#CFE8FF"/><text class="toktxt" x="27" y="28">x₁</text>
+    <rect class="tok" x="64" y="0" width="54" height="44" fill="#CFE8FF"/><text class="toktxt" x="91" y="28">x₂</text>
+    <rect class="tok" x="128" y="0" width="54" height="44" fill="#E5DAFF"/><text class="toktxt" x="155" y="28">a₁</text>
+    <rect class="tok" x="192" y="0" width="54" height="44" fill="#E5DAFF"/><text class="toktxt" x="219" y="28">a₂</text>
+    <rect class="tok" x="256" y="0" width="54" height="44" fill="#E5DAFF"/><text class="toktxt" x="283" y="28">a₃</text>
+    <rect class="tok" x="320" y="0" width="54" height="44" fill="#E5DAFF"/><text class="toktxt" x="347" y="28">a₄</text>
+  </g>
+
+  <rect x="830" y="201" width="318" height="104" rx="14" fill="#FFF7E8" stroke="#E8B45B" stroke-width="2"/>
+  <text x="989" y="225" class="tiny" text-anchor="middle">Rollout 已经产生 sampling logits，</text>
+  <text x="989" y="248" class="tiny" text-anchor="middle">但生成通常不保留梯度，</text>
+  <text x="989" y="271" class="tiny" text-anchor="middle">也可能使用独立推理引擎；</text>
+  <text x="989" y="294" class="tiny" text-anchor="middle">训练时通常重新计算 student logits。</text>
+
+  <path d="M357 269 V294 H252" stroke="#27313F" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M357 294 H642" stroke="#C8872A" stroke-width="2.5" fill="none" stroke-dasharray="7 6" stroke-linecap="round"/>
+  <path class="arrow" d="M252 294 V316"/>
+  <path class="teacherArrow" d="M642 294 V316"/>
+  <rect class="box" x="84" y="320" width="336" height="66"/>
+  <text x="252" y="348" class="label" text-anchor="middle">student πθ：training forward</text>
+  <text x="252" y="371" class="tiny" text-anchor="middle">with grad；整条序列一次输入</text>
+  <rect x="474" y="320" width="336" height="66" rx="18" fill="#FFF3D8" stroke="#C8872A" stroke-width="3"/>
+  <text x="642" y="348" class="label" text-anchor="middle">fixed teacher πT：scoring forward</text>
+  <text x="642" y="371" class="tiny" text-anchor="middle">no grad；同一条序列一次输入</text>
+
+  <path class="arrow" d="M252 387 V414"/>
+  <path class="teacherArrow" d="M642 387 V414"/>
+
+  <!-- Student logits -->
+  <text x="93" y="431" class="tiny">score rollout token →</text>
+  <text x="132" y="453" class="micro">a₁</text>
+  <text x="190" y="453" class="micro">a₂</text>
+  <text x="248" y="453" class="micro">a₃</text>
+  <text x="306" y="453" class="micro">a₄</text>
+  <g transform="translate(116 462)">
+    <rect class="cell" x="0" y="0" width="44" height="24" fill="#BDEBC8"/>
+    <rect class="cell" x="58" y="0" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="116" y="0" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="174" y="0" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="0" y="31" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="58" y="31" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="116" y="31" width="44" height="24" fill="#BDEBC8"/>
+    <rect class="cell" x="174" y="31" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="0" y="62" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="58" y="62" width="44" height="24" fill="#BDEBC8"/>
+    <rect class="cell" x="116" y="62" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="174" y="62" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="0" y="93" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="58" y="93" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="116" y="93" width="44" height="24" fill="#E5DAFF"/>
+    <rect class="cell" x="174" y="93" width="44" height="24" fill="#BDEBC8"/>
+  </g>
+  <path d="M105 463 H96 V579 H105" stroke="#667085" stroke-width="2" fill="none"/>
+  <text x="72" y="522" class="tiny" text-anchor="middle" transform="rotate(-90 72 522)">|V| logits</text>
+  <text x="225" y="600" class="tiny" text-anchor="middle">student logits（with grad）</text>
+
+  <!-- Teacher logits -->
+  <text x="483" y="431" class="tiny">score the same token →</text>
+  <text x="522" y="453" class="micro">a₁</text>
+  <text x="580" y="453" class="micro">a₂</text>
+  <text x="638" y="453" class="micro">a₃</text>
+  <text x="696" y="453" class="micro">a₄</text>
+  <g transform="translate(506 462)">
+    <rect class="cell" x="0" y="0" width="44" height="24" fill="#BDEBC8"/>
+    <rect class="cell" x="58" y="0" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="116" y="0" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="174" y="0" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="0" y="31" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="58" y="31" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="116" y="31" width="44" height="24" fill="#BDEBC8"/>
+    <rect class="cell" x="174" y="31" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="0" y="62" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="58" y="62" width="44" height="24" fill="#BDEBC8"/>
+    <rect class="cell" x="116" y="62" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="174" y="62" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="0" y="93" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="58" y="93" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="116" y="93" width="44" height="24" fill="#FFE0A8"/>
+    <rect class="cell" x="174" y="93" width="44" height="24" fill="#BDEBC8"/>
+  </g>
+  <path d="M495 463 H486 V579 H495" stroke="#667085" stroke-width="2" fill="none"/>
+  <text x="462" y="522" class="tiny" text-anchor="middle" transform="rotate(-90 462 522)">|V| logits</text>
+  <text x="615" y="600" class="tiny" text-anchor="middle">teacher logits（no grad）</text>
+
+  <!-- Softmax and comparison -->
+  <rect x="88" y="618" width="274" height="48" rx="12" fill="#F2EFFF" stroke="#654CCB" stroke-width="2"/>
+  <text x="225" y="647" class="mono" text-anchor="middle">pθ,t = softmax(zθ,t)</text>
+  <rect x="478" y="618" width="274" height="48" rx="12" fill="#FFF3D8" stroke="#C8872A" stroke-width="2"/>
+  <text x="615" y="647" class="mono" text-anchor="middle">pT,t = softmax(zT,t)</text>
+
+  <path d="M363 642 H440 V680 H800 V505 H810" stroke="#27313F" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M753 642 H816 V511" stroke="#C8872A" stroke-width="2.5" fill="none" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="816" cy="505" r="6" fill="#FFFFFF" stroke="#27313F" stroke-width="2"/>
+  <path class="arrow" d="M822 505 H844"/>
+  <rect x="846" y="386" width="316" height="240" rx="24" fill="#E5F8E9" stroke="#27313F" stroke-width="3"/>
+  <text x="1004" y="424" class="label" text-anchor="middle">reverse KL / token signal</text>
+  <text x="872" y="463" class="mono">D_KL(pθ,t || pT,t)</text>
+  <text x="872" y="500" class="tiny">sampled-token estimate:</text>
+  <text x="872" y="529" class="mono">A_t = log pT,t(a_t)</text>
+  <text x="917" y="557" class="mono">− log pθ,t(a_t)</text>
+  <line x1="872" y1="570" x2="1134" y2="570" stroke="#A8CDB0" stroke-width="2"/>
+  <text x="1004" y="592" class="micro" text-anchor="middle">绿色格：实际采样 token</text>
+  <text x="1004" y="612" class="micro" text-anchor="middle">full KL 使用同列的全部 vocabulary logits</text>
+
+  <path class="arrow" d="M1004 627 V651"/>
+  <rect x="904" y="657" width="200" height="62" rx="15" fill="#FFD8D2" stroke="#27313F" stroke-width="3"/>
+  <text x="1004" y="684" class="label" text-anchor="middle">update student θ</text>
+  <text x="1004" y="707" class="tiny" text-anchor="middle">teacher remains fixed</text>
+
+  <!-- On-policy loop -->
+  <path class="loop" d="M904 688 C720 748 320 748 40 700 V184 H451 V173"/>
+  <text x="48" y="730" class="label" fill="#654CCB">on-policy loop</text>
+  <text x="48" y="754" class="sub">updated student → new rollout → new input IDs → new logits</text>
+
+</svg>

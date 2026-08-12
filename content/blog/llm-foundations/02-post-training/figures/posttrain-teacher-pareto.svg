@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">最优教师的奖励收益与 KL 距离 Pareto 前沿</title>
+  <desc id="desc">教师离学生越远通常潜在收益越高，但更新偏差和不稳定性也越大；目标是在 KL 预算内寻找奖励增益最大的局部教师。</desc>
+  <defs>
+    <marker id="axisArrow" markerWidth="6" markerHeight="6" refX="5.3" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="#334155"/></marker>
+    <marker id="redArrow" markerWidth="6" markerHeight="6" refX="5.3" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="#a33b2f"/></marker>
+    <linearGradient id="region" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e2e8f0" stop-opacity=".3"/><stop offset="1" stop-color="#94a3b8" stop-opacity=".55"/></linearGradient>
+    <style>
+      .bg{fill:#fbfaf6}.panel{fill:#fff;stroke:#d7d3c8;stroke-width:2}
+      .axis{stroke:#334155;stroke-width:3;fill:none;marker-end:url(#axisArrow)}
+      .title{font:700 34px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#111827}
+      .label{font:23px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#334155}
+      .small{font:19px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#64748b}
+      .method{font:700 23px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif}
+      .frontier{stroke:#a33b2f;stroke-width:5;fill:none}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="720"/>
+  <rect class="panel" x="28" y="28" width="1144" height="664" rx="20"/>
+  <text class="title" x="68" y="84">教师优化：在奖励增益与 KL 预算之间取 Pareto 最优</text>
+
+  <path class="axis" d="M150 580 H1080"/>
+  <path class="axis" d="M150 580 V145"/>
+  <text class="label" x="774" y="628">教师离学生的距离：KL(πₜ ‖ πθ)</text>
+  <text class="label" x="57" y="138">期望奖励增益</text>
+  <text class="small" x="57" y="168">R(πₜ) − R(πθ)</text>
+
+  <path d="M170 565 C300 465 420 390 560 315 C720 230 875 190 1040 170" class="frontier"/>
+  <text class="method" x="850" y="150" fill="#a33b2f">Pareto 前沿</text>
+
+  <path d="M180 560 C365 515 570 470 790 414 C650 505 430 548 180 560Z" fill="url(#region)"/>
+  <text class="method" x="410" y="490" fill="#475569">OPSD / SDFT 可达区域</text>
+  <text class="small" x="380" y="520">位置取决于 hint 强度与 token 级 KL 集中度</text>
+
+  <circle cx="185" cy="558" r="8" fill="#111827"/>
+  <path d="M185 558 Q250 505 335 452" stroke="#111827" stroke-width="4" fill="none" marker-end="url(#axisArrow)"/>
+  <text class="method" x="290" y="430" fill="#111827">RL</text>
+  <text class="small" x="220" y="598">KL→0 的许多小步；关注原点斜率</text>
+
+  <circle cx="515" cy="340" r="12" fill="#2f6f62"/>
+  <text class="method" x="430" y="265" fill="#2f6f62">OPD</text>
+  <text class="small" x="360" y="295">同族教师：中等 KL、分散更新</text>
+
+  <circle cx="850" cy="205" r="12" fill="#b7791f"/>
+  <text class="method" x="790" y="240" fill="#b7791f">跨族教师 SFT</text>
+  <text class="small" x="760" y="270">高收益、高 KL，并承担 recipe mismatch</text>
+
+  <g transform="translate(655 330)">
+    <rect x="0" y="0" width="420" height="130" rx="16" fill="#fff7ed" stroke="#fdba74" stroke-width="2"/>
+    <text class="label" x="18" y="34">局部最优教师：</text>
+    <text class="small" x="18" y="67">在可承受的 KL 预算 β 内，</text>
+    <text class="small" x="18" y="96">选择带来最大 reward gain 的 prompt、</text>
+    <text class="small" x="18" y="122">hint、模型或混合教学信号。</text>
+  </g>
+
+  <text class="small" x="250" y="670">概念目标：maxπₜ  E[R(πₜ)−R(πθ)] − β·E[DKL(πₜ‖πθ)]</text>
+</svg>

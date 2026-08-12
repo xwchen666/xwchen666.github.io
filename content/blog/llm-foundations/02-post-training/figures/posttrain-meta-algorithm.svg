@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">统一 post-training meta-algorithm</title>
+  <desc id="desc">三个关键变量分别决定训练样本来自数据还是当前学生、token advantage 来自教师还是 outcome reward，以及 teacher policy 的来源。</desc>
+  <defs>
+    <marker id="arr" markerWidth="6" markerHeight="6" refX="5.3" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="#475569"/></marker>
+    <style>
+      .bg{fill:#fbfaf6}.card{fill:#fff;stroke:#d7d3c8;stroke-width:2}
+      .title{font:700 34px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#111827}
+      .head{font:700 26px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#1f2937}
+      .symbol{font:italic 700 38px Georgia,"Times New Roman",serif;fill:#7c3aed}
+      .body{font:20px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#475569}
+      .mono{font:19px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#334155}
+      .tag{font:700 18px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#fff}
+      .flow{stroke:#475569;stroke-width:3;fill:none;marker-end:url(#arr)}
+      .merge{stroke:#475569;stroke-width:3;fill:none}
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="680"/>
+  <text class="title" x="52" y="62">统一视角：三个关键变量定义一种 post-training 算法</text>
+
+  <g transform="translate(40 100)">
+    <rect class="card" width="340" height="270" rx="20"/>
+    <text class="symbol" x="28" y="58">α</text>
+    <text class="head" x="84" y="52">采样分布</text>
+    <text class="mono" x="26" y="104">μₐ = α·πθ + (1−α)·πdata</text>
+    <line x1="54" y1="156" x2="288" y2="156" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="54" cy="156" r="13" fill="#b7791f"/>
+    <circle cx="288" cy="156" r="13" fill="#7c3aed"/>
+    <text class="body" x="25" y="198">0：固定数据 / 教师样本</text>
+    <text class="body" x="25" y="230">1：当前学生自己的 rollout</text>
+    <text class="tag" x="214" y="252" text-anchor="middle" fill="#7c3aed">训练“谁访问到的状态”？</text>
+  </g>
+
+  <g transform="translate(430 100)">
+    <rect class="card" width="340" height="270" rx="20"/>
+    <text class="symbol" x="28" y="58">λ</text>
+    <text class="head" x="84" y="52">优势信号混合</text>
+    <text class="mono" x="30" y="104">Aₜ = λ·Ateach + (1−λ)·Aout</text>
+    <line x1="54" y1="156" x2="288" y2="156" stroke="#cbd5e1" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="54" cy="156" r="13" fill="#a33b2f"/>
+    <circle cx="288" cy="156" r="13" fill="#2f6f62"/>
+    <text class="body" x="25" y="198">0：序列级 outcome reward</text>
+    <text class="body" x="25" y="230">1：逐 token 教师 log-ratio</text>
+    <text class="tag" x="218" y="252" text-anchor="middle" fill="#2f6f62">“谁给每个 token 打分”？</text>
+  </g>
+
+  <g transform="translate(820 100)">
+    <rect class="card" width="340" height="270" rx="20"/>
+    <text class="symbol" x="28" y="58">πₜ</text>
+    <text class="head" x="100" y="52">教师策略</text>
+    <rect x="24" y="86" width="292" height="38" rx="10" fill="#eef2ff"/><text class="body" x="40" y="112">外部同族 / 跨族模型</text>
+    <rect x="24" y="134" width="292" height="38" rx="10" fill="#ecfdf5"/><text class="body" x="40" y="160">历史 checkpoint / specialist</text>
+    <rect x="24" y="182" width="292" height="38" rx="10" fill="#fff7ed"/><text class="body" x="40" y="208">数据标签 δy / expert policy</text>
+    <text class="tag" x="186" y="252" text-anchor="middle" fill="#7c3aed">“教学信号从哪里来”？</text>
+  </g>
+
+  <path class="merge" d="M210 370 V430 H600"/>
+  <path class="merge" d="M990 370 V430 H600"/>
+  <path class="flow" d="M600 370 V452"/>
+  <rect x="235" y="455" width="730" height="82" rx="18" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+  <text class="mono" x="265" y="490">∇J(θ) = E[ Σₜ Aₜ · ∇θ log πθ(ŷₜ | ŷ&lt;ₜ) ]</text>
+  <text class="body" x="265" y="520">最终都落到：给采样出的 token 一个 advantage，再做 policy-gradient 更新。</text>
+
+  <g transform="translate(90 566)">
+    <rect x="0" y="0" width="1020" height="76" rx="16" fill="#111827"/>
+    <text class="tag" x="26" y="31">典型角点：</text>
+    <text class="tag" x="150" y="31">SFT (0,1,δy)</text>
+    <text class="tag" x="330" y="31">RL (1,0,—)</text>
+    <text class="tag" x="480" y="31">OPD (1,1,同族教师)</text>
+    <text class="tag" x="715" y="31">Off-policy KD (0,1,外部教师)</text>
+    <text class="body" x="26" y="59" fill="#cbd5e1">中间值是研究空间，不代表可直接混合；off-policy sampling 通常还需要 importance sampling correction。</text>
+  </g>
+</svg>

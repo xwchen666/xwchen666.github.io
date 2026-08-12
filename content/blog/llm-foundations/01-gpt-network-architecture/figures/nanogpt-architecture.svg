@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1040" viewBox="0 0 1400 1040" role="img" aria-labelledby="title desc">
+  <title id="title">GPT-2 网络结构及其 nanoGPT 实现</title>
+  <desc id="desc">从 token ID、token embedding 和位置 embedding 开始，经过多层 pre-norm GPT block、最终 LayerNorm 和语言模型输出头；右侧展开 Causal Masked Self-Attention 和 MLP 的内部结构。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#334155"/></marker>
+    <style>
+      text{font-family:Inter,"PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#111827}.h1{font-size:31px;font-weight:700}.sub{font-size:17px;fill:#475569}.boxtext{font-size:20px}.small{font-size:15px;fill:#475569}.code{font-family:"SFMono-Regular",Consolas,monospace;font-size:15px}.box{stroke:#334155;stroke-width:2}.flow{fill:none;stroke:#334155;stroke-width:2;marker-end:url(#arrow)}.res{fill:none;stroke:#64748b;stroke-width:1.8;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1400" height="1040" fill="#ffffff"/>
+  <text x="48" y="50" class="h1">GPT-2：Decoder-only + Pre-Norm</text>
+  <text x="48" y="80" class="sub">模块名称与 nanoGPT model.py 对齐。</text>
+
+  <!-- main pipeline -->
+  <text x="455" y="1010" text-anchor="middle" class="boxtext">输入 token IDs</text>
+  <path d="M455 978V934" class="flow"/>
+  <rect x="340" y="875" width="230" height="58" rx="8" fill="#f8d9df" class="box"/>
+  <text x="455" y="911" text-anchor="middle" class="boxtext">Token Embedding · wte</text>
+  <circle cx="455" cy="835" r="15" fill="#fff" class="box"/><path d="M445 835H465M455 825V845" stroke="#111827" stroke-width="2"/>
+  <path d="M455 875V852" class="flow"/>
+  <rect x="90" y="797" width="210" height="58" rx="29" fill="#f8d9df" class="box"/>
+  <text x="195" y="832" text-anchor="middle" class="boxtext">Position Emb. · wpe</text>
+  <path d="M300 826H438" class="flow"/>
+
+  <rect x="250" y="290" width="410" height="480" rx="28" fill="#f5f5f6" stroke="#111827" stroke-width="4"/>
+  <text x="675" y="530" class="boxtext">× n_layer</text>
+  <path d="M455 820V727" class="flow"/>
+  <text x="470" y="757" class="small">Block input X</text>
+  <rect x="320" y="674" width="270" height="52" rx="8" fill="#f7f3b6" class="box"/>
+  <text x="455" y="706" text-anchor="middle" class="boxtext">LayerNorm · ln_1</text>
+  <path d="M455 674V628" class="flow"/>
+  <rect x="305" y="552" width="300" height="74" rx="8" fill="#f7d6a8" class="box"/>
+  <text x="455" y="581" text-anchor="middle" class="boxtext">Causal Masked Self-Attention</text><text x="455" y="607" text-anchor="middle" class="code">attn</text>
+  <circle cx="455" cy="515" r="15" fill="#fff" class="box"/><path d="M445 515H465M455 505V525" stroke="#111827" stroke-width="2"/>
+  <path d="M455 552V532" class="flow"/>
+  <path d="M455 500V454" class="flow"/>
+  <circle cx="455" cy="748" r="4" fill="#64748b"/>
+  <path d="M455 748H278V515H438" class="res"/>
+
+  <rect x="320" y="400" width="270" height="52" rx="8" fill="#f7f3b6" class="box"/>
+  <text x="455" y="432" text-anchor="middle" class="boxtext">LayerNorm · ln_2</text>
+  <path d="M455 400V356" class="flow"/>
+  <rect x="305" y="302" width="300" height="52" rx="8" fill="#b9e3f2" class="box"/>
+  <text x="455" y="335" text-anchor="middle" class="boxtext">MLP · 4C → C</text>
+  <circle cx="455" cy="266" r="15" fill="#fff" class="box"/><path d="M445 266H465M455 256V276" stroke="#111827" stroke-width="2"/>
+  <path d="M455 302V283" class="flow"/>
+  <path d="M455 251V216" class="flow"/>
+  <circle cx="455" cy="476" r="4" fill="#64748b"/>
+  <path d="M455 476H632V266H472" class="res"/>
+
+  <rect x="340" y="160" width="230" height="54" rx="8" fill="#f7f3b6" class="box"/>
+  <text x="455" y="194" text-anchor="middle" class="boxtext">Final LayerNorm · ln_f</text>
+  <path d="M455 160V126" class="flow"/>
+  <rect x="340" y="91" width="230" height="52" rx="8" fill="#d8dcef" class="box"/>
+  <text x="455" y="123" text-anchor="middle" class="boxtext">LM Head · lm_head</text>
+  <path d="M570 117H625" class="flow"/>
+  <text x="645" y="123" class="boxtext">Logits [B, T, V]</text>
+  <path d="M340 117H220V904H340" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="7 7"/>
+  <text x="205" y="500" transform="rotate(-90 205 500)" text-anchor="middle" class="small">wte 与 lm_head 权重共享</text>
+
+  <!-- internals -->
+  <rect x="800" y="135" width="550" height="755" rx="24" fill="#fbfbfc" stroke="#64748b" stroke-width="2"/>
+  <text x="835" y="180" class="h1">Block 内部</text>
+  <text x="835" y="210" class="sub">主干采用 Pre-Norm：先归一化，再进入子层。</text>
+  <text x="835" y="262" class="boxtext">Causal Masked Self-Attention</text>
+  <rect x="840" y="285" width="460" height="55" rx="8" fill="#d8dcef" class="box"/><text x="1070" y="319" text-anchor="middle" class="boxtext">Linear C→3C · c_attn</text>
+  <path d="M1070 340V372" class="flow"/>
+  <rect x="840" y="374" width="460" height="68" rx="8" fill="#f7d6a8" class="box"/><text x="1070" y="402" text-anchor="middle" class="boxtext">Q、K、V → 拆成 n_head 个头</text><text x="1070" y="427" text-anchor="middle" class="small">[B, T, C] → [B, h, T, C/h]</text>
+  <path d="M1070 442V474" class="flow"/>
+  <rect x="840" y="476" width="460" height="72" rx="8" fill="#f7d6a8" class="box"/><text x="1070" y="505" text-anchor="middle" class="boxtext">Scaled Dot-Product Attention</text><text x="1070" y="532" text-anchor="middle" class="code">is_causal=True</text>
+  <path d="M1070 548V580" class="flow"/>
+  <rect x="840" y="582" width="460" height="55" rx="8" fill="#d8dcef" class="box"/><text x="1070" y="616" text-anchor="middle" class="boxtext">拼回 C → c_proj → dropout</text>
+
+  <text x="835" y="700" class="boxtext">MLP</text>
+  <rect x="840" y="723" width="460" height="55" rx="8" fill="#b9e3f2" class="box"/><text x="1070" y="757" text-anchor="middle" class="boxtext">c_fc: C→4C · GELU</text>
+  <path d="M1070 778V810" class="flow"/>
+  <rect x="840" y="812" width="460" height="55" rx="8" fill="#b9e3f2" class="box"/><text x="1070" y="846" text-anchor="middle" class="boxtext">c_proj: 4C→C · dropout</text>
+  <text x="835" y="925" class="sub">训练：logits + targets → Cross Entropy</text>
+  <text x="835" y="955" class="sub">生成：最后位置 logits → Softmax / Sampling</text>
+</svg>

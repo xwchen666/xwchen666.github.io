@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">SFT 中从 input IDs、logits 到 cross-entropy loss 的流程</title>
+  <desc id="desc">Student 对每个输入位置输出一列覆盖整个词表的 logits。Logits 经 softmax 变成概率，cross entropy 读取 shifted label 对应的概率。Prompt 位置被 mask，completion 位置参与 loss。虽然前向 loss 写成 label token 的负对数概率，softmax 分母和反向梯度仍涉及该位置的全部词表 logits。</desc>
+  <defs>
+    <pattern id="mask" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <rect width="10" height="10" fill="#F8FAFC"/>
+      <line x1="0" y1="0" x2="0" y2="10" stroke="#A8B6C8" stroke-width="3"/>
+    </pattern>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto">
+      <path d="M0 0 L6 3 L0 6 Z" fill="#27313F"/>
+    </marker>
+    <style>
+      .title{font:700 29px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#172033}
+      .sub{font:400 16px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#667085}
+      .label{font:700 18px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#27313F}
+      .tiny{font:500 14px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#596579}
+      .micro{font:500 12px -apple-system,BlinkMacSystemFont,"Noto Sans SC","Microsoft YaHei",sans-serif;fill:#667085}
+      .mono{font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#27313F}
+      .tok{stroke:#27313F;stroke-width:2.5;rx:9}
+      .toktxt{font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#27313F;text-anchor:middle}
+      .cell{stroke:#27313F;stroke-width:1.8;rx:5}
+      .arrow{stroke:#27313F;stroke-width:2.4;fill:none;marker-end:url(#arrow);stroke-linecap:round;stroke-linejoin:round}
+      .box{fill:#FFFFFF;stroke:#27313F;stroke-width:3;rx:18}
+    </style>
+  </defs>
+
+  <rect width="1200" height="720" fill="#FBFCFE"/>
+  <text x="48" y="48" class="title">SFT：input IDs → logits → cross-entropy loss</text>
+  <text x="48" y="76" class="sub">每个位置输出 |V| 个 logits；shifted label 决定读取哪一个 token 的概率。</text>
+
+  <!-- Input IDs -->
+  <text x="48" y="130" class="label">input_ids</text>
+  <text x="226" y="101" class="tiny">prompt</text>
+  <text x="475" y="101" class="tiny">completion</text>
+  <g transform="translate(170 108)">
+    <rect class="tok" x="0" y="0" width="66" height="46" fill="#CFE8FF"/><text class="toktxt" x="33" y="29">x₁</text>
+    <rect class="tok" x="76" y="0" width="66" height="46" fill="#CFE8FF"/><text class="toktxt" x="109" y="29">x₂</text>
+    <rect class="tok" x="152" y="0" width="66" height="46" fill="#CFE8FF"/><text class="toktxt" x="185" y="29">x₃</text>
+    <rect class="tok" x="228" y="0" width="66" height="46" fill="#E5DAFF"/><text class="toktxt" x="261" y="29">y₁</text>
+    <rect class="tok" x="304" y="0" width="66" height="46" fill="#E5DAFF"/><text class="toktxt" x="337" y="29">y₂</text>
+    <rect class="tok" x="380" y="0" width="66" height="46" fill="#E5DAFF"/><text class="toktxt" x="413" y="29">y₃</text>
+  </g>
+
+  <path class="arrow" d="M393 158 V183"/>
+  <rect class="box" x="172" y="187" width="444" height="72"/>
+  <text x="394" y="218" class="label" text-anchor="middle">student model πθ</text>
+  <text x="394" y="242" class="tiny" text-anchor="middle">causal LM：每个输入位置预测下一个 token</text>
+  <path class="arrow" d="M394 260 V289"/>
+
+  <!-- Logits matrix -->
+  <text x="48" y="326" class="label">logits</text>
+  <text x="500" y="284" class="tiny" text-anchor="middle">T positions →</text>
+  <text x="177" y="303" class="micro">z₁</text>
+  <text x="249" y="303" class="micro">z₂</text>
+  <text x="321" y="303" class="micro">z₃</text>
+  <text x="393" y="303" class="micro">z₄</text>
+  <text x="465" y="303" class="micro">z₅</text>
+  <text x="537" y="303" class="micro">z₆</text>
+
+  <g transform="translate(166 312)">
+    <!-- vocabulary row 1 -->
+    <rect class="cell" x="0" y="0" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="72" y="0" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="144" y="0" width="56" height="28" fill="#BDEBC8"/>
+    <rect class="cell" x="216" y="0" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="288" y="0" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="360" y="0" width="56" height="28" fill="#F6D7AA"/>
+    <!-- vocabulary row 2 -->
+    <rect class="cell" x="0" y="36" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="72" y="36" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="144" y="36" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="216" y="36" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="288" y="36" width="56" height="28" fill="#BDEBC8"/>
+    <rect class="cell" x="360" y="36" width="56" height="28" fill="#F6D7AA"/>
+    <!-- vocabulary row 3 -->
+    <rect class="cell" x="0" y="72" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="72" y="72" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="144" y="72" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="216" y="72" width="56" height="28" fill="#BDEBC8"/>
+    <rect class="cell" x="288" y="72" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="360" y="72" width="56" height="28" fill="#F6D7AA"/>
+    <!-- vocabulary row 4 -->
+    <rect class="cell" x="0" y="108" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="72" y="108" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="144" y="108" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="216" y="108" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="288" y="108" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="360" y="108" width="56" height="28" fill="#BDEBC8"/>
+    <!-- representative remaining vocabulary rows -->
+    <rect class="cell" x="0" y="144" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="72" y="144" width="56" height="28" fill="#E8EDF3"/>
+    <rect class="cell" x="144" y="144" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="216" y="144" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="288" y="144" width="56" height="28" fill="#F6D7AA"/>
+    <rect class="cell" x="360" y="144" width="56" height="28" fill="#F6D7AA"/>
+  </g>
+
+  <path d="M145 314 H132 V484 H145" stroke="#667085" stroke-width="2" fill="none"/>
+  <text x="107" y="405" class="tiny" text-anchor="middle" transform="rotate(-90 107 405)">|V| vocabulary logits</text>
+  <text x="374" y="506" class="tiny" text-anchor="middle">每一列都是该位置对整个 vocabulary 的未归一化分数</text>
+
+  <!-- Shifted labels -->
+  <text x="24" y="564" class="label">shifted labels</text>
+  <text x="24" y="587" class="tiny">prompt labels masked</text>
+  <g transform="translate(166 538)">
+    <rect class="tok" x="0" y="0" width="56" height="42" fill="url(#mask)" stroke="#A8B6C8"/><text class="toktxt" x="28" y="27">x₂</text>
+    <rect class="tok" x="72" y="0" width="56" height="42" fill="url(#mask)" stroke="#A8B6C8"/><text class="toktxt" x="100" y="27">x₃</text>
+    <rect class="tok" x="144" y="0" width="56" height="42" fill="#CFE8FF"/><text class="toktxt" x="172" y="27">y₁</text>
+    <rect class="tok" x="216" y="0" width="56" height="42" fill="#CFE8FF"/><text class="toktxt" x="244" y="27">y₂</text>
+    <rect class="tok" x="288" y="0" width="56" height="42" fill="#CFE8FF"/><text class="toktxt" x="316" y="27">y₃</text>
+    <rect class="tok" x="360" y="0" width="56" height="42" fill="#CFE8FF"/><text class="toktxt" x="388" y="27">EOS</text>
+  </g>
+
+  <!-- Cross entropy -->
+  <path class="arrow" d="M594 397 H750"/>
+  <path class="arrow" d="M594 559 H700 Q735 559 735 525 V491"/>
+  <rect x="756" y="301" width="390" height="218" rx="24" fill="#E5F8E9" stroke="#27313F" stroke-width="3"/>
+  <text x="951" y="338" class="label" text-anchor="middle">cross entropy（逐位置）</text>
+  <text x="787" y="376" class="mono">p_t = softmax(z_t)</text>
+  <text x="787" y="409" class="mono">ℓ_t = −log p_t[label_t]</text>
+  <text x="787" y="442" class="mono">L = mean(ℓ_t on unmasked t)</text>
+  <line x1="785" y1="462" x2="1115" y2="462" stroke="#A8CDB0" stroke-width="2"/>
+  <text x="951" y="489" class="tiny" text-anchor="middle">绿色格：label 对应 logit；同列其余 logits 进入 softmax 分母</text>
+
+  <path class="arrow" d="M950 520 V562"/>
+  <rect x="862" y="568" width="178" height="62" rx="15" fill="#FFD8D2" stroke="#27313F" stroke-width="3"/>
+  <text x="951" y="594" class="label" text-anchor="middle">scalar loss L</text>
+  <text x="951" y="617" class="tiny" text-anchor="middle">backprop → update θ</text>
+
+  <!-- Key clarification -->
+  <rect x="48" y="654" width="1098" height="42" rx="12" fill="#FFF7E8" stroke="#E8B45B" stroke-width="2"/>
+  <text x="597" y="681" class="tiny" text-anchor="middle">前向公式只读取 label token 的 probability；但 softmax 归一化与梯度 ∂ℓ/∂z = p − one_hot(label) 会涉及该位置的全部 vocabulary logits。</text>
+</svg>

@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="780" viewBox="0 0 1400 780" role="img" aria-labelledby="title desc">
+  <title id="title">RoPE 的分块对角旋转</title>
+  <desc id="desc">以六维 Query 为例，先经过线性投影，再拆成三个二维特征对；三个特征对分别按不同频率旋转。右侧矩阵用三个沿对角线排列的二乘二旋转块表示同一操作。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6.2" refY="3.5" orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#334155"/>
+    </marker>
+    <style>
+      text{font-family:Inter,"PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#152033}
+      .title{font-size:30px;font-weight:700}.section{font-size:23px;font-weight:700}.body{font-size:18px}.small{font-size:15px;fill:#526071}.mono{font-family:Consolas,"SFMono-Regular",monospace;font-size:17px}
+      .panel{fill:#fafafa;stroke:#94a3b8;stroke-width:1.5}.box{stroke:#334155;stroke-width:1.7}.flow{fill:none;stroke:#334155;stroke-width:1.8;marker-end:url(#arrow)}
+      .grid{stroke:#94a3b8;stroke-width:1}.zero{font-size:14px;fill:#94a3b8}.brace{fill:none;stroke:#64748b;stroke-width:1.5}
+    </style>
+  </defs>
+
+  <rect width="1400" height="780" fill="#ffffff"/>
+  <text x="48" y="55" class="title">RoPE：把高维向量拆成多个二维特征对</text>
+  <text x="48" y="86" class="small">示例 head dimension d_h = 6；真实模型按同样方式处理更多特征对。</text>
+
+  <rect x="48" y="122" width="1304" height="248" rx="18" class="panel"/>
+  <text x="78" y="165" class="section">实际数据流</text>
+
+  <rect x="78" y="207" width="130" height="68" rx="9" fill="#dbeafe" class="box"/>
+  <text x="143" y="235" text-anchor="middle" class="body">Hidden state</text>
+  <text x="143" y="259" text-anchor="middle" class="mono">x_m</text>
+  <path d="M208 241H262" class="flow"/>
+
+  <rect x="282" y="197" width="170" height="88" rx="9" fill="#d8dcef" class="box"/>
+  <text x="367" y="230" text-anchor="middle" class="body">Q projection</text>
+  <text x="367" y="257" text-anchor="middle" class="mono">q_m = Wq x_m</text>
+  <path d="M452 241H508" class="flow"/>
+
+  <rect x="528" y="197" width="212" height="88" rx="9" fill="#f8d9df" class="box"/>
+  <text x="634" y="226" text-anchor="middle" class="body">拆成三个特征对</text>
+  <text x="634" y="254" text-anchor="middle" class="mono">(q0,q1) (q2,q3) (q4,q5)</text>
+  <path d="M740 241H796" class="flow"/>
+
+  <g>
+    <rect x="816" y="180" width="150" height="50" rx="8" fill="#f7f3b6" class="box"/>
+    <text x="891" y="201" text-anchor="middle" class="mono">R(m theta0)</text>
+    <text x="891" y="221" text-anchor="middle" class="small">旋转第 0、1 维</text>
+    <rect x="816" y="238" width="150" height="50" rx="8" fill="#f7d6a8" class="box"/>
+    <text x="891" y="259" text-anchor="middle" class="mono">R(m theta1)</text>
+    <text x="891" y="279" text-anchor="middle" class="small">旋转第 2、3 维</text>
+    <rect x="816" y="296" width="150" height="50" rx="8" fill="#cdeed8" class="box"/>
+    <text x="891" y="317" text-anchor="middle" class="mono">R(m theta2)</text>
+    <text x="891" y="337" text-anchor="middle" class="small">旋转第 4、5 维</text>
+  </g>
+  <path d="M966 241H1022" class="flow"/>
+
+  <rect x="1042" y="197" width="252" height="88" rx="9" fill="#cfe8fa" class="box"/>
+  <text x="1168" y="226" text-anchor="middle" class="body">拼回旋转后的 Query</text>
+  <text x="1168" y="255" text-anchor="middle" class="mono">q_rot(m) = R_m q_m</text>
+  <text x="686" y="362" text-anchor="middle" class="small">K 走同样的数据流：k_n = Wk x_n → k_rot(n) = R_n k_n；V 不旋转。</text>
+
+  <rect x="48" y="402" width="1304" height="320" rx="18" class="panel"/>
+  <text x="78" y="445" class="section">同一操作写成分块对角矩阵</text>
+  <text x="78" y="474" class="small">有色 2×2 方块沿主对角线排列；灰色位置都是 0，所以三个特征对彼此不会混合。</text>
+
+  <text x="118" y="594" class="mono">R_m =</text>
+  <path d="M210 500H194V688H210M390 500H406V688H390" class="brace"/>
+
+  <g transform="translate(216 504)">
+    <rect x="0" y="0" width="60" height="60" fill="#f7f3b6" class="box"/>
+    <rect x="60" y="60" width="60" height="60" fill="#f7d6a8" class="box"/>
+    <rect x="120" y="120" width="60" height="60" fill="#cdeed8" class="box"/>
+    <path d="M0 30H180M0 60H180M0 90H180M0 120H180M0 150H180M30 0V180M60 0V180M90 0V180M120 0V180M150 0V180" class="grid"/>
+    <text x="30" y="37" text-anchor="middle" class="mono">R0</text>
+    <text x="90" y="97" text-anchor="middle" class="mono">R1</text>
+    <text x="150" y="157" text-anchor="middle" class="mono">R2</text>
+    <text x="120" y="38" text-anchor="middle" class="zero">0</text><text x="30" y="98" text-anchor="middle" class="zero">0</text><text x="90" y="158" text-anchor="middle" class="zero">0</text>
+  </g>
+
+  <text x="300" y="710" text-anchor="middle" class="small">R0 = R(m theta0)　R1 = R(m theta1)　R2 = R(m theta2)</text>
+
+  <path d="M430 590H648" class="flow"/>
+  <rect x="668" y="517" width="254" height="146" rx="10" fill="#eef4fa" class="box"/>
+  <text x="795" y="550" text-anchor="middle" class="body">分别旋转三个二维向量</text>
+  <text x="795" y="588" text-anchor="middle" class="mono">R0(q0,q1)</text>
+  <text x="795" y="618" text-anchor="middle" class="mono">R1(q2,q3)</text>
+  <text x="795" y="648" text-anchor="middle" class="mono">R2(q4,q5)</text>
+
+  <path d="M922 590H982" class="flow"/>
+  <rect x="1002" y="505" width="300" height="170" rx="10" fill="#cdeed8" class="box"/>
+  <text x="1152" y="541" text-anchor="middle" class="body">旋转后再计算 Attention</text>
+  <text x="1152" y="584" text-anchor="middle" class="mono">q_rot(m)^T k_rot(n)</text>
+  <text x="1152" y="615" text-anchor="middle" class="body">= q_m^T R_(n-m) k_n</text>
+  <text x="1152" y="650" text-anchor="middle" class="small">相对位置 n − m 进入匹配分数</text>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="790" viewBox="0 0 1500 790" role="img" aria-labelledby="title desc">
+  <title id="title">两层 MLP：先求局部导数，再应用链式法则</title>
+  <desc id="desc">图分为三层。第一层是前向计算；第二层列出 loss、Sigmoid 和线性层各自的局部导数；第三层从损失开始，将上游梯度乘以当前局部导数，逐层得到 Z2、H、Z1 和权重的梯度。</desc>
+  <defs>
+    <style>
+      :root{--bg:#fff;--fg:#172033;--muted:#526071;--line:#64748b;--forward:#2563eb;--back:#dc2626;--node:#f8fafc;--param:#ddd6fe;--hidden:#fef3c7;--loss:#fee2e2;--local:#eff6ff;--grad:#fff1f2}
+      @media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--muted:#cbd5e1;--line:#94a3b8;--forward:#60a5fa;--back:#f87171;--node:#1f2937;--param:#4c1d95;--hidden:#713f12;--loss:#7f1d1d;--local:#172554;--grad:#4c0519}}
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;fill:var(--fg)}.h{font-size:22px;font-weight:600}.m{font-size:17px;font-weight:600}.s{font-size:14px;fill:var(--muted)}.box{stroke:var(--line);stroke-width:2}.f{stroke:var(--forward);stroke-width:2.5;fill:none;marker-end:url(#fa)}.b{stroke:var(--back);stroke-width:2.7;fill:none;marker-end:url(#ba)}.divider{stroke:var(--line);stroke-width:1.5}
+    </style>
+    <marker id="fa" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="var(--forward)"/></marker>
+    <marker id="ba" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="var(--back)"/></marker>
+  </defs>
+  <rect width="1500" height="790" fill="var(--bg)"/>
+  <text x="30" y="38" class="h">两层 MLP 的反向传播：局部导数 → 梯度链</text>
+
+  <!-- 1 Forward -->
+  <text x="30" y="85" class="h">① 前向计算</text>
+  <g transform="translate(30 110)"><rect class="box" width="85" height="65" rx="8" fill="var(--node)"/><text x="42" y="40" text-anchor="middle" class="m">X</text></g>
+  <g transform="translate(155 100)"><rect class="box" width="125" height="85" rx="8" fill="var(--param)"/><text x="62" y="31" text-anchor="middle" class="m">线性层 1</text><text x="62" y="57" text-anchor="middle" class="s">Z₁ = XW₁</text></g>
+  <g transform="translate(320 110)"><rect class="box" width="85" height="65" rx="8" fill="var(--node)"/><text x="42" y="40" text-anchor="middle" class="m">Z₁</text></g>
+  <g transform="translate(445 110)"><rect class="box" width="105" height="65" rx="8" fill="var(--local)"/><text x="52" y="40" text-anchor="middle" class="m">Sigmoid</text></g>
+  <g transform="translate(590 100)"><rect class="box" width="115" height="85" rx="8" fill="var(--hidden)"/><text x="57" y="31" text-anchor="middle" class="m">H</text><text x="57" y="57" text-anchor="middle" class="s">hidden states</text></g>
+  <g transform="translate(745 100)"><rect class="box" width="125" height="85" rx="8" fill="var(--param)"/><text x="62" y="31" text-anchor="middle" class="m">线性层 2</text><text x="62" y="57" text-anchor="middle" class="s">Z₂ = HW₂</text></g>
+  <g transform="translate(910 110)"><rect class="box" width="85" height="65" rx="8" fill="var(--node)"/><text x="42" y="40" text-anchor="middle" class="m">Z₂</text></g>
+  <g transform="translate(1035 110)"><rect class="box" width="105" height="65" rx="8" fill="var(--local)"/><text x="52" y="40" text-anchor="middle" class="m">Sigmoid</text></g>
+  <g transform="translate(1180 110)"><rect class="box" width="85" height="65" rx="8" fill="var(--node)"/><text x="42" y="40" text-anchor="middle" class="m">ŷ</text></g>
+  <g transform="translate(1305 100)"><rect class="box" width="145" height="85" rx="8" fill="var(--loss)"/><text x="72" y="31" text-anchor="middle" class="m">平均损失 L</text><text x="72" y="57" text-anchor="middle" class="s">比较 ŷ 与 Y</text></g>
+  <path class="f" d="M115 142H146"/><path class="f" d="M280 142H311"/><path class="f" d="M405 142H436"/><path class="f" d="M550 142H581"/><path class="f" d="M705 142H736"/><path class="f" d="M870 142H901"/><path class="f" d="M995 142H1026"/><path class="f" d="M1140 142H1171"/><path class="f" d="M1265 142H1296"/>
+
+  <line x1="30" y1="220" x2="1470" y2="220" class="divider"/>
+
+  <!-- 2 Local derivatives -->
+  <text x="30" y="260" class="h">② 每个算子的局部导数（暂时不乘上游梯度）</text>
+  <g transform="translate(40 285)"><rect class="box" width="240" height="105" rx="9" fill="var(--local)"/><text x="120" y="29" text-anchor="middle" class="m">线性层 1：Z₁=XW₁</text><text x="120" y="58" text-anchor="middle" class="s">传向 X 的局部因子：W₁ᵀ</text><text x="120" y="83" text-anchor="middle" class="s">参数 W₁ 的局部因子：Xᵀ</text></g>
+  <g transform="translate(320 285)"><rect class="box" width="220" height="105" rx="9" fill="var(--local)"/><text x="110" y="29" text-anchor="middle" class="m">Sigmoid 1：H=σ(Z₁)</text><text x="110" y="67" text-anchor="middle" class="s">∂H/∂Z₁ = H ⊙ (1−H)</text></g>
+  <g transform="translate(580 285)"><rect class="box" width="240" height="105" rx="9" fill="var(--local)"/><text x="120" y="29" text-anchor="middle" class="m">线性层 2：Z₂=HW₂</text><text x="120" y="58" text-anchor="middle" class="s">传向 H 的局部因子：W₂ᵀ</text><text x="120" y="83" text-anchor="middle" class="s">参数 W₂ 的局部因子：Hᵀ</text></g>
+  <g transform="translate(860 285)"><rect class="box" width="240" height="105" rx="9" fill="var(--local)"/><text x="120" y="29" text-anchor="middle" class="m">Sigmoid 2：ŷ=σ(Z₂)</text><text x="120" y="67" text-anchor="middle" class="s">∂ŷ/∂Z₂ = ŷ ⊙ (1−ŷ)</text></g>
+  <g transform="translate(1140 285)"><rect class="box" width="300" height="105" rx="9" fill="var(--local)"/><text x="150" y="29" text-anchor="middle" class="m">Loss：L=mean((Y−ŷ)²)</text><text x="150" y="67" text-anchor="middle" class="s">∂L/∂ŷ = (2/B)(ŷ−Y)</text></g>
+
+  <line x1="30" y1="430" x2="1470" y2="430" class="divider"/>
+
+  <!-- 3 Gradient chain -->
+  <text x="30" y="470" class="h">③ 梯度链：上游梯度 × 当前局部导数</text>
+  <text x="1450" y="470" text-anchor="end" class="s">从右向左计算</text>
+
+  <g transform="translate(1200 510)"><rect class="box" width="240" height="95" rx="9" fill="var(--grad)"/><text x="120" y="30" text-anchor="middle" class="m">Gŷ = (2/B)(ŷ−Y)</text><text x="120" y="59" text-anchor="middle" class="s">loss 给出的起始梯度</text></g>
+  <g transform="translate(900 510)"><rect class="box" width="250" height="95" rx="9" fill="var(--grad)"/><text x="125" y="30" text-anchor="middle" class="m">GZ₂ = Gŷ ⊙ ŷ ⊙ (1−ŷ)</text><text x="125" y="59" text-anchor="middle" class="s">上游 Gŷ × Sigmoid 2 局部导数</text></g>
+  <g transform="translate(590 495)"><rect class="box" width="260" height="125" rx="9" fill="var(--grad)"/><text x="130" y="31" text-anchor="middle" class="m">GH = GZ₂W₂ᵀ</text><text x="130" y="61" text-anchor="middle" class="m">GW₂ = HᵀGZ₂</text><text x="130" y="94" text-anchor="middle" class="s">线性层 2：传梯度 + 求参数梯度</text></g>
+  <g transform="translate(300 510)"><rect class="box" width="240" height="95" rx="9" fill="var(--grad)"/><text x="120" y="30" text-anchor="middle" class="m">GZ₁ = GH ⊙ H ⊙ (1−H)</text><text x="120" y="59" text-anchor="middle" class="s">上游 GH × Sigmoid 1 局部导数</text></g>
+  <g transform="translate(30 495)"><rect class="box" width="220" height="125" rx="9" fill="var(--grad)"/><text x="110" y="31" text-anchor="middle" class="m">GX = GZ₁W₁ᵀ</text><text x="110" y="61" text-anchor="middle" class="m">GW₁ = XᵀGZ₁</text><text x="110" y="94" text-anchor="middle" class="s">线性层 1：传梯度 + 求参数梯度</text></g>
+  <path class="b" d="M1200 557H1159"/><path class="b" d="M900 557H859"/><path class="b" d="M590 557H549"/><path class="b" d="M300 557H259"/>
+
+  <g transform="translate(330 680)"><rect class="box" width="840" height="70" rx="10" fill="var(--node)"/><text x="420" y="28" text-anchor="middle" class="m">统一记号：GA ≡ ∂L/∂A</text><text x="420" y="54" text-anchor="middle" class="s">例如 GZ₂ 表示损失 L 对 Z₂ 的梯度；它也是继续向前传播时的上游梯度。</text></g>
+</svg>

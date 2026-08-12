@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="title desc">
+  <title id="title">RoPE 将位置信息写入 Query 和 Key</title>
+  <desc id="desc">对比 GPT-2 learned position embedding 与 RoPE。RoPE 将 Query 和 Key 的相邻特征两两分组，并按 token 位置旋转；旋转后点积自然包含相对位置差。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#334155"/></marker>
+    <style>
+      text{font-family:Inter,"PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#111827}.h{font-size:30px;font-weight:700}.b{font-size:20px}.s{font-size:15px;fill:#526071}.mono{font-family:Consolas,"SFMono-Regular",monospace;font-size:15px}.panel{fill:#fafafa;stroke:#94a3b8;stroke-width:1.5}.box{stroke:#334155;stroke-width:2}.flow{fill:none;stroke:#334155;stroke-width:2;marker-end:url(#arrow)}.axis{stroke:#94a3b8;stroke-width:1.3}.arc{fill:none;stroke:#2563eb;stroke-width:2;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1400" height="760" fill="#fff"/>
+  <text x="48" y="54" class="h">位置信息：GPT-2 的相加方式与 RoPE 的旋转方式</text>
+  <text x="48" y="84" class="s">RoPE 通常作用于每个 Attention head 的 Q、K；标准写法不旋转 V。</text>
+
+  <rect x="55" y="125" width="490" height="245" rx="18" class="panel"/>
+  <text x="85" y="170" class="b">GPT-2：learned position embedding</text>
+  <rect x="95" y="225" width="150" height="68" rx="8" fill="#f8d9df" class="box"/>
+  <text x="170" y="252" text-anchor="middle" class="b">Token vector</text><text x="170" y="278" text-anchor="middle" class="mono">wte[token]</text>
+  <path d="M245 259H262" class="flow"/>
+  <path d="M315 259H298" class="flow"/>
+  <circle cx="280" cy="259" r="15" fill="#fff" class="box"/>
+  <path d="M270 259H290M280 249V269" stroke="#111827" stroke-width="2"/>
+  <rect x="315" y="225" width="150" height="68" rx="8" fill="#f7f3b6" class="box"/>
+  <text x="390" y="252" text-anchor="middle" class="b">Position vector</text><text x="390" y="278" text-anchor="middle" class="mono">wpe[position]</text>
+  <path d="M280 274V322" class="flow"/>
+  <text x="280" y="350" text-anchor="middle" class="s">在进入第一个 Decoder Block 前直接相加</text>
+
+  <rect x="585" y="125" width="760" height="245" rx="18" class="panel"/>
+  <text x="615" y="170" class="h">RoPE：在 Q、K 的二维特征对中旋转</text>
+  <g transform="translate(650 205)">
+    <path d="M0 120H175M88 170V0" class="axis"/>
+    <path d="M88 120L145 62" class="flow"/>
+    <path d="M124 120A36 36 0 0 0 113 94" class="arc"/>
+    <text x="150" y="58" class="b">q</text><text x="118" y="108" class="mono">mθᵢ</text>
+    <text x="88" y="190" text-anchor="middle" class="s">位置 m</text>
+  </g>
+  <g transform="translate(895 205)">
+    <path d="M0 120H175M88 170V0" class="axis"/>
+    <path d="M88 120L50 42" class="flow"/>
+    <path d="M124 120A64 64 0 0 0 63 58" class="arc"/>
+    <text x="40" y="38" class="b">k</text><text x="104" y="82" class="mono">nθᵢ</text>
+    <text x="88" y="190" text-anchor="middle" class="s">位置 n</text>
+  </g>
+  <rect x="1120" y="222" width="185" height="100" rx="10" fill="#cdeed8" class="box"/>
+  <text x="1212" y="256" text-anchor="middle" class="b">旋转后做点积</text>
+  <text x="1212" y="285" text-anchor="middle" class="mono">qᵀR(n−m)k</text>
+  <text x="1212" y="309" text-anchor="middle" class="s">取决于相对距离 n−m</text>
+
+  <rect x="55" y="410" width="1290" height="275" rx="18" class="panel"/>
+  <text x="85" y="455" class="h">RoPE 在 Attention 中的位置</text>
+  <rect x="95" y="515" width="150" height="68" rx="8" fill="#dbeafe" class="box"/><text x="170" y="555" text-anchor="middle" class="b">Hidden states</text>
+  <path d="M245 549H310" class="flow"/>
+  <rect x="330" y="505" width="180" height="88" rx="8" fill="#d8dcef" class="box"/><text x="420" y="540" text-anchor="middle" class="b">Linear projections</text><text x="420" y="568" text-anchor="middle" class="mono">Q, K, V</text>
+  <path d="M510 549H575" class="flow"/>
+  <rect x="595" y="505" width="200" height="88" rx="8" fill="#f7f3b6" class="box"/><text x="695" y="540" text-anchor="middle" class="b">Rotate Q and K</text><text x="695" y="568" text-anchor="middle" class="s">每个位置使用不同角度</text>
+  <path d="M795 549H860" class="flow"/>
+  <rect x="880" y="505" width="180" height="88" rx="8" fill="#f7d6a8" class="box"/><text x="970" y="540" text-anchor="middle" class="b">Q′K′ᵀ / √d</text><text x="970" y="568" text-anchor="middle" class="s">再加 Causal Mask</text>
+  <path d="M1060 549H1125" class="flow"/>
+  <rect x="1145" y="505" width="150" height="88" rx="8" fill="#cdeed8" class="box"/><text x="1220" y="540" text-anchor="middle" class="b">Softmax</text><text x="1220" y="568" text-anchor="middle" class="mono">A × V</text>
+  <text x="700" y="642" text-anchor="middle" class="s">RoPE 不需要把整张位置向量表加到 hidden states；不同频率的二维特征对使用不同 θᵢ。</text>
+</svg>

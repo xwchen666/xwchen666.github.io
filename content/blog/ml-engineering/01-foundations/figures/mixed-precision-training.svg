@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="850" viewBox="0 0 1500 850" role="img" aria-labelledby="title desc">
+  <title id="title">混合精度训练的数据流</title>
+  <desc id="desc">上半部分展示常见 PyTorch AMP 前向传播：FP32 模型参数进入 autocast，大规模矩阵计算使用 FP16 或 BF16，数值敏感操作使用 FP32，得到通常为 FP32 的 loss。下半部分并排比较反向传播：FP16 通常需要 GradScaler、反向传播、恢复梯度尺度并检查溢出；BF16 通常直接反向传播。两者最终都由 FP32 优化器状态更新 FP32 模型参数。</desc>
+  <defs>
+    <style>
+      :root{--bg:#ffffff;--fg:#172033;--muted:#526071;--line:#64748b;--arrow:#2563eb;--fp32:#ede9fe;--low:#dbeafe;--safe:#dcfce7;--fp16:#fee2e2;--bf16:#e0f2fe;--note:#f8fafc;--warn:#fef3c7}
+      @media(prefers-color-scheme:dark){:root{--bg:#111827;--fg:#f3f4f6;--muted:#cbd5e1;--line:#94a3b8;--arrow:#60a5fa;--fp32:#3b2d69;--low:#172554;--safe:#14532d;--fp16:#5f2525;--bf16:#164e63;--note:#1f2937;--warn:#713f12}}
+      text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;fill:var(--fg)}
+      .title{font-size:26px;font-weight:600}.section{font-size:21px;font-weight:600}.label{font-size:18px;font-weight:600}.body{font-size:15px;fill:var(--muted)}.small{font-size:13px;fill:var(--muted)}
+      .box{stroke:var(--line);stroke-width:1.8}.lane{stroke:var(--line);stroke-width:1.4;fill:none}.arrow{stroke:var(--arrow);stroke-width:2.5;fill:none;marker-end:url(#arrow)}
+      .divider{stroke:var(--line);stroke-width:1.2}.step{font-size:16px;font-weight:600;fill:var(--arrow)}
+    </style>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="var(--arrow)"/></marker>
+  </defs>
+
+  <rect width="1500" height="850" fill="var(--bg)"/>
+  <text x="35" y="42" class="title">混合精度训练：低精度负责主要计算，FP32 保证训练稳定</text>
+  <text x="35" y="72" class="body">AMP 的目标不是把整个模型永久改成 FP16，而是在一次训练迭代中为不同操作选择合适的精度。</text>
+
+  <text x="35" y="116" class="section">① 前向传播：autocast 按操作选择精度</text>
+
+  <g transform="translate(35 145)">
+    <rect class="box" width="245" height="125" rx="10" fill="var(--fp32)"/>
+    <text x="122" y="31" text-anchor="middle" class="step">训练状态</text>
+    <text x="122" y="63" text-anchor="middle" class="label">FP32 模型参数</text>
+    <text x="122" y="91" text-anchor="middle" class="body">保留细小的参数更新</text>
+    <text x="122" y="113" text-anchor="middle" class="small">不会永久转换成 FP16</text>
+  </g>
+
+  <g transform="translate(330 145)">
+    <rect class="box" width="205" height="125" rx="10" fill="var(--note)"/>
+    <text x="102" y="38" text-anchor="middle" class="label">autocast</text>
+    <text x="102" y="69" text-anchor="middle" class="body">检查当前操作</text>
+    <text x="102" y="96" text-anchor="middle" class="body">自动选择计算 dtype</text>
+  </g>
+
+  <g transform="translate(585 130)">
+    <rect class="box" width="460" height="155" rx="10" fill="var(--note)"/>
+    <text x="230" y="31" text-anchor="middle" class="label">执行前向计算</text>
+    <rect x="22" y="49" width="416" height="42" rx="7" fill="var(--low)" class="box"/>
+    <text x="42" y="76" class="body">Linear / GEMM / Attention</text>
+    <text x="415" y="76" text-anchor="end" class="label">FP16 或 BF16</text>
+    <rect x="22" y="101" width="416" height="35" rx="7" fill="var(--warn)" class="box"/>
+    <text x="42" y="124" class="body">部分归约和数值敏感操作</text>
+    <text x="415" y="124" text-anchor="end" class="label">FP32</text>
+  </g>
+
+  <g transform="translate(1095 145)">
+    <rect class="box" width="230" height="125" rx="10" fill="var(--safe)"/>
+    <text x="115" y="39" text-anchor="middle" class="label">得到 Loss</text>
+    <text x="115" y="70" text-anchor="middle" class="label">通常为 FP32</text>
+    <text x="115" y="100" text-anchor="middle" class="body">随后开始反向传播</text>
+  </g>
+
+  <path class="arrow" d="M280 208H321"/>
+  <path class="arrow" d="M535 208H576"/>
+  <path class="arrow" d="M1045 208H1086"/>
+
+  <line x1="35" y1="315" x2="1465" y2="315" class="divider"/>
+  <text x="35" y="355" class="section">② 反向传播：FP16 与 BF16 的区别只看两条横向流程</text>
+
+  <rect x="35" y="383" width="1430" height="145" rx="12" class="lane"/>
+  <g transform="translate(55 403)">
+    <rect class="box" width="125" height="105" rx="9" fill="var(--fp16)"/>
+    <text x="62" y="39" text-anchor="middle" class="label">FP16</text>
+    <text x="62" y="68" text-anchor="middle" class="body">范围较小</text>
+    <text x="62" y="91" text-anchor="middle" class="small">需保护小梯度</text>
+  </g>
+  <g transform="translate(220 403)">
+    <rect class="box" width="150" height="105" rx="9" fill="var(--safe)"/>
+    <text x="75" y="39" text-anchor="middle" class="label">FP32 Loss</text>
+    <text x="75" y="71" text-anchor="middle" class="body">反向传播起点</text>
+  </g>
+  <g transform="translate(410 403)">
+    <rect class="box" width="200" height="105" rx="9" fill="var(--fp16)"/>
+    <text x="100" y="35" text-anchor="middle" class="label">GradScaler</text>
+    <text x="100" y="65" text-anchor="middle" class="body">先放大 Loss</text>
+    <text x="100" y="88" text-anchor="middle" class="small">避免小梯度下溢为 0</text>
+  </g>
+  <g transform="translate(650 403)">
+    <rect class="box" width="160" height="105" rx="9" fill="var(--low)"/>
+    <text x="80" y="43" text-anchor="middle" class="label">Backward</text>
+    <text x="80" y="72" text-anchor="middle" class="body">计算梯度</text>
+  </g>
+  <g transform="translate(850 403)">
+    <rect class="box" width="220" height="105" rx="9" fill="var(--fp16)"/>
+    <text x="110" y="35" text-anchor="middle" class="label">恢复尺度并检查</text>
+    <text x="110" y="65" text-anchor="middle" class="body">unscale gradients</text>
+    <text x="110" y="88" text-anchor="middle" class="small">有 Inf / NaN 时跳过更新</text>
+  </g>
+  <g transform="translate(1110 403)">
+    <rect class="box" width="185" height="105" rx="9" fill="var(--fp32)"/>
+    <text x="92" y="35" text-anchor="middle" class="label">FP32 Optimizer</text>
+    <text x="92" y="65" text-anchor="middle" class="body">Adam m、v</text>
+    <text x="92" y="88" text-anchor="middle" class="small">计算参数更新</text>
+  </g>
+  <g transform="translate(1335 403)">
+    <rect class="box" width="110" height="105" rx="9" fill="var(--fp32)"/>
+    <text x="55" y="37" text-anchor="middle" class="label">更新</text>
+    <text x="55" y="65" text-anchor="middle" class="body">FP32</text>
+    <text x="55" y="87" text-anchor="middle" class="body">模型参数</text>
+  </g>
+  <path class="arrow" d="M180 455H211M370 455H401M610 455H641M810 455H841M1070 455H1101M1295 455H1326"/>
+
+  <rect x="35" y="553" width="1430" height="145" rx="12" class="lane"/>
+  <g transform="translate(55 573)">
+    <rect class="box" width="125" height="105" rx="9" fill="var(--bf16)"/>
+    <text x="62" y="39" text-anchor="middle" class="label">BF16</text>
+    <text x="62" y="68" text-anchor="middle" class="body">范围较大</text>
+    <text x="62" y="91" text-anchor="middle" class="small">通常无需缩放</text>
+  </g>
+  <g transform="translate(220 573)">
+    <rect class="box" width="150" height="105" rx="9" fill="var(--safe)"/>
+    <text x="75" y="39" text-anchor="middle" class="label">FP32 Loss</text>
+    <text x="75" y="71" text-anchor="middle" class="body">反向传播起点</text>
+  </g>
+  <g transform="translate(410 573)">
+    <rect class="box" width="200" height="105" rx="9" fill="var(--bf16)"/>
+    <text x="100" y="37" text-anchor="middle" class="label">不使用 GradScaler</text>
+    <text x="100" y="67" text-anchor="middle" class="body">通常直接 backward</text>
+    <text x="100" y="90" text-anchor="middle" class="small">因为指数范围接近 FP32</text>
+  </g>
+  <g transform="translate(650 573)">
+    <rect class="box" width="160" height="105" rx="9" fill="var(--low)"/>
+    <text x="80" y="43" text-anchor="middle" class="label">Backward</text>
+    <text x="80" y="72" text-anchor="middle" class="body">计算梯度</text>
+  </g>
+  <g transform="translate(850 573)">
+    <rect class="box" width="220" height="105" rx="9" fill="var(--bf16)"/>
+    <text x="110" y="39" text-anchor="middle" class="label">直接使用梯度</text>
+    <text x="110" y="70" text-anchor="middle" class="body">无需 unscale</text>
+  </g>
+  <g transform="translate(1110 573)">
+    <rect class="box" width="185" height="105" rx="9" fill="var(--fp32)"/>
+    <text x="92" y="35" text-anchor="middle" class="label">FP32 Optimizer</text>
+    <text x="92" y="65" text-anchor="middle" class="body">Adam m、v</text>
+    <text x="92" y="88" text-anchor="middle" class="small">计算参数更新</text>
+  </g>
+  <g transform="translate(1335 573)">
+    <rect class="box" width="110" height="105" rx="9" fill="var(--fp32)"/>
+    <text x="55" y="37" text-anchor="middle" class="label">更新</text>
+    <text x="55" y="65" text-anchor="middle" class="body">FP32</text>
+    <text x="55" y="87" text-anchor="middle" class="body">模型参数</text>
+  </g>
+  <path class="arrow" d="M180 625H211M370 625H401M610 625H641M810 625H841M1070 625H1101M1295 625H1326"/>
+
+  <g transform="translate(185 735)">
+    <rect class="box" width="1130" height="80" rx="10" fill="var(--note)"/>
+    <text x="565" y="31" text-anchor="middle" class="label">共同点：大规模矩阵计算使用 FP16 / BF16；常见 PyTorch AMP 仍更新 FP32 模型参数</text>
+    <text x="565" y="59" text-anchor="middle" class="label">主要区别：FP16 通常需要 GradScaler；BF16 通常不需要</text>
+  </g>
+</svg>

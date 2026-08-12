@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="580" viewBox="0 0 1200 580" role="img" aria-labelledby="title desc">
+  <title id="title">Outcome reinforcement learning and GRPO flow</title>
+  <desc id="desc">The current student samples a group of rollouts, a verifier gives sequence-level rewards, rewards are normalized into advantages, and policy gradients update the student before new sampling.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="6" markerHeight="6" refX="5.2" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 Z" fill="#27313F"/></marker>
+    <style>
+      .title{font:700 28px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#172033}
+      .sub{font:400 16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#667085}
+      .label{font:700 18px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#27313F}
+      .tiny{font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;fill:#596579}
+      .tok{stroke:#27313F;stroke-width:3;rx:9}
+      .txt{font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#27313F;text-anchor:middle}
+      .arrow{stroke:#27313F;stroke-width:2.5;fill:none;marker-end:url(#arrow);stroke-linecap:round}
+      .loop{stroke:#654CCB;stroke-width:3;fill:none;marker-end:url(#arrow);stroke-dasharray:8 7}
+      .box{fill:#FFFFFF;stroke:#27313F;stroke-width:3;rx:18}
+    </style>
+  </defs>
+  <rect width="1200" height="580" fill="#FBFCFE"/>
+  <text x="52" y="52" class="title">RL / GRPO · student rollouts + sequence-level reward</text>
+  <text x="52" y="80" class="sub">No teacher trajectory: the verifier says which sampled outcomes are better.</text>
+
+  <text x="52" y="152" class="label">prompt x</text>
+  <g transform="translate(45 168)">
+    <rect class="tok" x="0" y="0" width="64" height="48" fill="#CFE8FF"/><text class="txt" x="32" y="30">x₁</text>
+    <rect class="tok" x="72" y="0" width="64" height="48" fill="#CFE8FF"/><text class="txt" x="104" y="30">x₂</text>
+  </g>
+  <path class="arrow" d="M190 192 H240"/>
+  <rect class="box" x="244" y="144" width="210" height="96"/>
+  <text x="349" y="181" class="label" text-anchor="middle">current student πθ</text>
+  <text x="349" y="208" class="tiny" text-anchor="middle">sample G rollouts</text>
+
+  <path class="arrow" d="M456 192 H510"/>
+  <text x="525" y="120" class="label">rollout group</text>
+  <g transform="translate(518 137)">
+    <rect class="tok" x="0" y="0" width="56" height="40" fill="#E5DAFF"/><text class="txt" x="28" y="26">a₁</text>
+    <rect class="tok" x="63" y="0" width="56" height="40" fill="#E5DAFF"/><text class="txt" x="91" y="26">a₂</text>
+    <rect class="tok" x="126" y="0" width="56" height="40" fill="#E5DAFF"/><text class="txt" x="154" y="26">a₃</text>
+    <rect class="tok" x="0" y="51" width="56" height="40" fill="#F0EBFF"/><text class="txt" x="28" y="77">b₁</text>
+    <rect class="tok" x="63" y="51" width="56" height="40" fill="#F0EBFF"/><text class="txt" x="91" y="77">b₂</text>
+    <rect class="tok" x="126" y="51" width="56" height="40" fill="#F0EBFF"/><text class="txt" x="154" y="77">b₃</text>
+    <rect class="tok" x="0" y="102" width="56" height="40" fill="#DDD0FF"/><text class="txt" x="28" y="128">c₁</text>
+    <rect class="tok" x="63" y="102" width="56" height="40" fill="#DDD0FF"/><text class="txt" x="91" y="128">c₂</text>
+    <rect class="tok" x="126" y="102" width="56" height="40" fill="#DDD0FF"/><text class="txt" x="154" y="128">c₃</text>
+  </g>
+
+  <path class="arrow" d="M710 192 H760"/>
+  <rect x="765" y="137" width="168" height="142" rx="26" fill="#D8F5DF" stroke="#27313F" stroke-width="3"/>
+  <text x="849" y="173" class="label" text-anchor="middle">verifier</text>
+  <text x="849" y="204" class="tiny" text-anchor="middle">R(a) = 1.0</text>
+  <text x="849" y="229" class="tiny" text-anchor="middle">R(b) = 0.0</text>
+  <text x="849" y="254" class="tiny" text-anchor="middle">R(c) = 0.6</text>
+
+  <path class="arrow" d="M935 208 H980"/>
+  <rect class="box" x="985" y="137" width="170" height="142"/>
+  <text x="1070" y="173" class="label" text-anchor="middle">advantage</text>
+  <text x="1070" y="203" class="tiny" text-anchor="middle">group baseline</text>
+  <text x="1070" y="228" class="tiny" text-anchor="middle">A(a) &gt; 0</text>
+  <text x="1070" y="252" class="tiny" text-anchor="middle">A(b) &lt; 0</text>
+
+  <path class="arrow" d="M1070 280 V336"/>
+  <rect x="900" y="340" width="255" height="100" rx="24" fill="#FFE8B8" stroke="#27313F" stroke-width="3"/>
+  <text x="1028" y="378" class="label" text-anchor="middle">policy-gradient loss</text>
+  <text x="1028" y="407" class="tiny" text-anchor="middle">−A(sequence) · Σ log πθ(a_t | s_t)</text>
+
+  <path class="arrow" d="M900 390 H790"/>
+  <rect x="640" y="340" width="150" height="100" rx="20" fill="#FFD8D2" stroke="#27313F" stroke-width="3"/>
+  <text x="715" y="378" class="label" text-anchor="middle">update πθ</text>
+  <text x="715" y="406" class="tiny" text-anchor="middle">clipping / KL</text>
+
+  <path class="loop" d="M640 390 C505 510 270 500 270 242"/>
+  <text x="322" y="506" class="label" fill="#654CCB">on-policy loop</text>
+  <text x="322" y="532" class="sub">the updated student generates the next batch</text>
+
+  <g transform="translate(52 548)">
+    <rect width="16" height="16" rx="4" fill="#E5DAFF" stroke="#27313F" stroke-width="2"/><text x="26" y="13" class="tiny">student rollout</text>
+    <rect x="180" width="16" height="16" rx="4" fill="#D8F5DF" stroke="#27313F" stroke-width="2"/><text x="206" y="13" class="tiny">sequence reward</text>
+  </g>
+</svg>

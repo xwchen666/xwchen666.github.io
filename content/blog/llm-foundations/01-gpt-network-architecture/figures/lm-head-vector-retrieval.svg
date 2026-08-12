@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="760" viewBox="0 0 1400 760" role="img" aria-labelledby="t d">
+  <title id="t">LM Head 与向量召回的关系</title>
+  <desc id="d">最后位置的 hidden state 作为查询向量，与词表矩阵中每个 token 向量做点积得到 logits，再经过 Softmax 得到下一个 token 的概率。</desc>
+  <defs><marker id="a" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#334155"/></marker><style>text{font-family:Inter,"PingFang SC","Microsoft YaHei",Arial,sans-serif;fill:#111827}.h{font-size:30px;font-weight:700}.b{font-size:19px}.s{font-size:15px;fill:#526071}.m{font-family:Consolas,"SFMono-Regular",monospace;font-size:15px}.panel{fill:#fafafa;stroke:#64748b;stroke-width:1.6}.box{stroke:#334155;stroke-width:1.8}.f{fill:none;stroke:#334155;stroke-width:1.8;marker-end:url(#a)}</style></defs>
+  <rect width="1400" height="760" fill="#fff"/>
+  <text x="45" y="50" class="h">LM Head：可以类比为在整个词表中做一次向量检索</text>
+  <text x="45" y="80" class="s">这是理解点积打分的直觉；它不是在外部向量数据库中检索文档。</text>
+  <rect x="45" y="120" width="1310" height="470" rx="22" class="panel"/>
+  <rect x="85" y="270" width="220" height="100" rx="10" fill="#dbeafe" class="box"/><text x="195" y="307" text-anchor="middle" class="b">最后位置 hidden state</text><text x="195" y="340" text-anchor="middle" class="m">h ∈ Rᶜ</text><text x="195" y="398" text-anchor="middle" class="s">相当于 query vector</text>
+  <path d="M305 320H375" class="f"/>
+  <rect x="395" y="175" width="330" height="290" rx="10" fill="#f7f3b6" class="box"/>
+  <text x="560" y="210" text-anchor="middle" class="b">LM Head / Token vectors</text><text x="560" y="238" text-anchor="middle" class="m">W ∈ Rⱽˣᶜ</text>
+  <g transform="translate(445 260)"><rect width="230" height="42" fill="#f8d9df" class="box"/><rect y="42" width="230" height="42" fill="#cfe8ff" class="box"/><rect y="84" width="230" height="42" fill="#cdeed8" class="box"/><rect y="126" width="230" height="42" fill="#eef2f7" class="box"/><text x="18" y="27" class="m">e[学习]</text><text x="18" y="69" class="m">e[模型]</text><text x="18" y="111" class="m">e[有趣]</text><text x="18" y="153" class="m">… V 个 token</text></g>
+  <text x="560" y="438" text-anchor="middle" class="s">GPT-2 中与输入 Embedding 共享权重</text>
+  <path d="M725 320H795" class="f"/>
+  <rect x="815" y="205" width="230" height="230" rx="10" fill="#d8dcef" class="box"/><text x="930" y="240" text-anchor="middle" class="b">逐 token 点积</text><text x="930" y="272" text-anchor="middle" class="m">logitᵢ = h · eᵢ</text><text x="930" y="318" text-anchor="middle" class="m">学习  3.1</text><text x="930" y="350" text-anchor="middle" class="m">模型  1.4</text><text x="930" y="382" text-anchor="middle" class="m">有趣  4.8</text><text x="930" y="414" text-anchor="middle" class="s">一次矩阵乘法得到全部 logits</text>
+  <path d="M1045 320H1115" class="f"/>
+  <rect x="1135" y="245" width="180" height="150" rx="10" fill="#cdeed8" class="box"/><text x="1225" y="280" text-anchor="middle" class="b">Softmax</text><text x="1225" y="318" text-anchor="middle" class="m">p(token | h)</text><text x="1225" y="356" text-anchor="middle" class="b">“有趣”</text>
+  <text x="700" y="545" text-anchor="middle" class="b">hidden state 越接近某个 token 的输出向量，该 token 的 logit 通常越高。</text>
+  <rect x="90" y="625" width="560" height="85" rx="12" fill="#cdeed8" class="box"/><text x="370" y="658" text-anchor="middle" class="b">相似之处</text><text x="370" y="687" text-anchor="middle" class="s">query 与候选向量打分，再选择高分候选。</text>
+  <rect x="750" y="625" width="560" height="85" rx="12" fill="#f7d6a8" class="box"/><text x="1030" y="658" text-anchor="middle" class="b">不同之处</text><text x="1030" y="687" text-anchor="middle" class="s">LM Head 对固定词表做精确稠密打分，不是 ANN 文档召回。</text>
+</svg>
